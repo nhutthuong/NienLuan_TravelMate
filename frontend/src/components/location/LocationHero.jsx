@@ -32,7 +32,7 @@ const LocationHero = ({
         <div className="absolute top-5 left-5 z-20 inline-flex items-center gap-2 bg-white/90 backdrop-blur-md px-4 py-2 rounded-full shadow-md">
           <span className="w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse"></span>
           <span className="text-sky-800 text-xs sm:text-sm font-semibold">
-            Mô hình ResNet50 • Độ tin cậy: {aiConfidence}
+            Mô hình ResNet50 - Độ tin cậy: {aiConfidence}
           </span>
         </div>
       )}
@@ -134,7 +134,7 @@ const LocationHero = ({
               Điểm đến & Cơ sở lưu trú
             </span>
             <span className="font-bold text-sm sm:text-base">
-              {attractionsCount} điểm tham quan • {hotelsCount} khách sạn
+              {attractionsCount} điểm tham quan - {hotelsCount} khách sạn
             </span>
           </div>
         </div>

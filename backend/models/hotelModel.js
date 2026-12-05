@@ -393,21 +393,28 @@ const createHotel = async (data, loaiHinhList = [], tienNghiList = [], mediaList
         const amenityText = (typeof tn === 'string' ? tn : (tn?.ten || tn?.maTienNghi || tn?.matiennghi || tn?.id || '')).trim();
         const ghiChu = typeof tn === 'object' ? (tn?.ghiChu || tn?.ghichu || null) : null;
         const thuTu = typeof tn === 'object' ? (tn?.thuTu || tn?.thutu || i + 1) : i + 1;
-        const icon = typeof tn === 'object' ? (tn?.icon || 'sparkles') : 'sparkles';
+        const explicitIcon = typeof tn === 'object' && tn?.icon ? String(tn.icon).trim() : null;
+        const icon = explicitIcon || 'sparkles';
 
         if (!amenityText) continue;
 
         let amenityId = null;
         if (/^TN\d+$/i.test(amenityText)) {
           amenityId = amenityText.toUpperCase();
+          if (explicitIcon) {
+            await client.query('UPDATE TienNghi SET icon = $1 WHERE matiennghi = $2', [explicitIcon, amenityId]);
+          }
         } else {
           const findRes = await client.query('SELECT matiennghi FROM TienNghi WHERE LOWER(ten) = LOWER($1)', [amenityText]);
           if (findRes.rows.length > 0) {
             amenityId = findRes.rows[0].matiennghi;
+            if (explicitIcon) {
+              await client.query('UPDATE TienNghi SET icon = $1 WHERE matiennghi = $2', [explicitIcon, amenityId]);
+            }
           } else {
             const insertTnRes = await client.query(
               'INSERT INTO TienNghi (ten, icon) VALUES ($1, $2) RETURNING matiennghi',
-              [amenityText, icon || 'sparkles']
+              [amenityText, icon]
             );
             amenityId = insertTnRes.rows[0].matiennghi;
           }
@@ -515,21 +522,28 @@ const updateHotel = async (maKhachSan, data, loaiHinhList = null, tienNghiList =
         const amenityText = (typeof tn === 'string' ? tn : (tn?.ten || tn?.maTienNghi || tn?.matiennghi || tn?.id || '')).trim();
         const ghiChu = typeof tn === 'object' ? (tn?.ghiChu || tn?.ghichu || null) : null;
         const thuTu = typeof tn === 'object' ? (tn?.thuTu || tn?.thutu || i + 1) : i + 1;
-        const icon = typeof tn === 'object' ? (tn?.icon || 'sparkles') : 'sparkles';
+        const explicitIcon = typeof tn === 'object' && tn?.icon ? String(tn.icon).trim() : null;
+        const icon = explicitIcon || 'sparkles';
 
         if (!amenityText) continue;
 
         let amenityId = null;
         if (/^TN\d+$/i.test(amenityText)) {
           amenityId = amenityText.toUpperCase();
+          if (explicitIcon) {
+            await client.query('UPDATE TienNghi SET icon = $1 WHERE matiennghi = $2', [explicitIcon, amenityId]);
+          }
         } else {
           const findRes = await client.query('SELECT matiennghi FROM TienNghi WHERE LOWER(ten) = LOWER($1)', [amenityText]);
           if (findRes.rows.length > 0) {
             amenityId = findRes.rows[0].matiennghi;
+            if (explicitIcon) {
+              await client.query('UPDATE TienNghi SET icon = $1 WHERE matiennghi = $2', [explicitIcon, amenityId]);
+            }
           } else {
             const insertTnRes = await client.query(
               'INSERT INTO TienNghi (ten, icon) VALUES ($1, $2) RETURNING matiennghi',
-              [amenityText, icon || 'sparkles']
+              [amenityText, icon]
             );
             amenityId = insertTnRes.rows[0].matiennghi;
           }

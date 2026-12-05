@@ -740,6 +740,11 @@ const Admin = () => {
         };
         setCheckInSpots((prev) => [newSpot, ...prev]);
       }
+      if (api.locations?.getActivities) {
+        api.locations.getActivities().then((list) => {
+          if (Array.isArray(list)) setAllActivities(list);
+        }).catch(() => {});
+      }
       setIsCheckInModalOpen(false);
     } catch (err) {
       setGeneralNotice({
@@ -797,8 +802,8 @@ const Admin = () => {
       mediaList: [],
       maLoaiHinhList: ['LH0004'],
       tienNghiList: [
-        { maTienNghi: 'TN0001', ten: 'Hồ bơi vô cực view biển/núi', ghiChu: '', thuTu: 1 },
-        { maTienNghi: 'TN0002', ten: 'Spa & Trị liệu thảo mộc', ghiChu: '', thuTu: 2 },
+        { maTienNghi: 'TN0001', ten: 'Hồ bơi vô cực view biển/núi', icon: 'waves', ghiChu: '', thuTu: 1 },
+        { maTienNghi: 'TN0002', ten: 'Spa & Trị liệu thảo mộc', icon: 'flower', ghiChu: '', thuTu: 2 },
       ],
     });
     setIsServiceModalOpen(true);
@@ -825,6 +830,7 @@ const Admin = () => {
             return {
               maTienNghi: tn.maTienNghi || tn.matiennghi,
               ten: tn.ten || '',
+              icon: tn.icon || 'sparkles',
               ghiChu: tn.ghiChu || tn.ghichu || '',
               thuTu: tn.thuTu || tn.thutu || idx + 1,
             };
@@ -833,6 +839,7 @@ const Admin = () => {
           return {
             maTienNghi: found ? found.maTienNghi : (String(tn).startsWith('TN') ? tn : null),
             ten: found ? found.ten : tn,
+            icon: found?.icon || 'sparkles',
             ghiChu: '',
             thuTu: idx + 1,
           };
@@ -844,13 +851,14 @@ const Admin = () => {
               return {
                 maTienNghi: found ? found.maTienNghi : (aName && String(aName).startsWith('TN') ? aName : null),
                 ten: found ? found.ten : aName,
+                icon: (typeof a === 'object' && a.icon) ? a.icon : (found?.icon || 'sparkles'),
                 ghiChu: typeof a === 'object' ? (a.ghiChu || a.ghichu || '') : '',
                 thuTu: idx + 1,
               };
             })
           : [
-              { maTienNghi: 'TN0001', ten: 'Hồ bơi vô cực view biển/núi', ghiChu: '', thuTu: 1 },
-              { maTienNghi: 'TN0002', ten: 'Spa & Trị liệu thảo mộc', ghiChu: '', thuTu: 2 },
+              { maTienNghi: 'TN0001', ten: 'Hồ bơi vô cực view biển/núi', icon: 'waves', ghiChu: '', thuTu: 1 },
+              { maTienNghi: 'TN0002', ten: 'Spa & Trị liệu thảo mộc', icon: 'flower', ghiChu: '', thuTu: 2 },
             ]);
 
     setServiceForm({
@@ -897,6 +905,7 @@ const Admin = () => {
           ? detail.tienNghi.map((tn, idx) => ({
               maTienNghi: tn.maTienNghi || tn.matiennghi,
               ten: tn.ten || '',
+              icon: tn.icon || 'sparkles',
               ghiChu: tn.ghiChu || tn.ghichu || '',
               thuTu: tn.thuTu || tn.thutu || idx + 1,
             }))
@@ -1011,7 +1020,7 @@ const Admin = () => {
             ten: found ? found.ten : ten,
             ghiChu,
             thuTu,
-            icon: found ? found.icon : icon,
+            icon: icon || (found ? found.icon : 'sparkles'),
           };
         }
         return null;
@@ -1114,6 +1123,15 @@ const Admin = () => {
           status: 'Active',
         };
         setServices((prev) => [newHot, ...prev]);
+      }
+      if (api.locations?.getAmenities) {
+        api.locations.getAmenities().then((list) => {
+          if (Array.isArray(list)) {
+            setAllAmenities(
+              list.filter((a) => !a.ten?.toLowerCase().includes('gym') && !a.ten?.toLowerCase().includes('fitness'))
+            );
+          }
+        }).catch(() => {});
       }
       setIsServiceModalOpen(false);
     } catch (err) {

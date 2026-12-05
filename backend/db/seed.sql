@@ -34,43 +34,43 @@ INSERT INTO SoThichNguoiDung (MaNguoiDung, MaLoaiHinh) VALUES
 INSERT INTO DiaDiem (MaDiaDiem, Ten, TinhThanh, DanhHieu, MoTa, ViDo, KinhDo, QuyMo, ThoiDiemLyTuong, anh_url) VALUES
 ('DD0001', 'Cần Thơ', 'Cần Thơ', 'Đô thị sông nước Tây Đô', 
  'Thủ phủ miền Tây Nam Bộ nổi danh với mạng lưới sông ngòi chằng chịt, nét văn hóa chợ nổi Cái Răng độc đáo và những vườn cây trái trĩu quả quanh năm.', 
- 10.0451620, 105.7468570, '1.439 km² • Đô thị loại I', 'Tháng 12 – Tháng 4', '/images/cho_noi.jpg'),
+ 10.0451620, 105.7468570, '1.439 km² - Đô thị loại I', 'Tháng 12 – Tháng 4', '/images/cho_noi.jpg'),
 
 ('DD0002', 'Đà Lạt', 'Lâm Đồng', 'Thành phố ngàn hoa & sương mù', 
  'Nằm trên cao nguyên Lâm Viên với khí hậu ôn đới quanh năm mát mẻ, rừng thông bạt ngàn, kiến trúc biệt thự Pháp cổ kính và cảnh quan lãng mạn.', 
- 11.9404190, 108.4583130, '394 km² • Độ cao 1.500m', 'Tháng 11 – Tháng 3', '/images/ho_xuan_huong.jpg'),
+ 11.9404190, 108.4583130, '394 km² - Độ cao 1.500m', 'Tháng 11 – Tháng 3', '/images/ho_xuan_huong.jpg'),
 
 ('DD0003', 'Đà Nẵng', 'Đà Nẵng', 'Thành phố đáng sống bậc nhất', 
  'Trung tâm kinh tế du lịch miền Trung sở hữu bãi biển Mỹ Khê quyến rũ, bán đảo Sơn Trà hoang sơ và biểu tượng Cầu Vàng Bà Nà Hills nổi danh quốc tế.', 
- 16.0544070, 108.2021670, '1.285 km² • Bờ biển 30 km', 'Tháng 3 – Tháng 8', '/images/cau_vang.jpg'),
+ 16.0544070, 108.2021670, '1.285 km² - Bờ biển 30 km', 'Tháng 3 – Tháng 8', '/images/cau_vang.jpg'),
 
 ('DD0004', 'Hà Nội', 'Hà Nội', 'Thủ đô ngàn năm văn hiến', 
  'Trái tim của cả nước với bề dày lịch sử ngàn năm, 36 phố phường rêu phong cổ kính, nét đẹp bình yên bên Hồ Gươm và nền ẩm thực trứ danh thế giới.', 
- 21.0285110, 105.8541670, '3.359 km² • Thủ đô di sản', 'Tháng 9 – Tháng 11 (Thu)', '/images/ho_hoan_kiem.jpg'),
+ 21.0285110, 105.8541670, '3.359 km² - Thủ đô di sản', 'Tháng 9 – Tháng 11 (Thu)', '/images/ho_hoan_kiem.jpg'),
 
 ('DD0005', 'Hội An', 'Quảng Nam', 'Di sản Văn hóa Thế giới UNESCO', 
  'Đô thị cổ được bảo tồn gần như nguyên vẹn với những nếp nhà gỗ mái ngói âm dương, tường vàng rực rỡ, lung linh sắc đèn lồng và dòng sông Hoài thơ mộng.', 
- 15.8800580, 108.3380470, '61,7 km² • Đô thị cổ thế kỷ 16', 'Tháng 2 – Tháng 7', '/images/hoi_an.jpg'),
+ 15.8800580, 108.3380470, '61,7 km² - Đô thị cổ thế kỷ 16', 'Tháng 2 – Tháng 7', '/images/hoi_an.jpg'),
 
 ('DD0006', 'Ninh Bình', 'Ninh Bình', 'Di sản Thế giới kép UNESCO', 
  'Vùng đất cố đô Hoa Lư linh thiêng sở hữu quần thể danh thắng Tràng An non nước hữu tình, hệ thống hang động karst triệu năm và chùa Bái Đính kỳ vĩ.', 
- 20.2506140, 105.9744540, '1.387 km² • Vùng karst ngập nước', 'Tháng 1 – Tháng 3 & Tháng 5', '/images/trang_an.jpg'),
+ 20.2506140, 105.9744540, '1.387 km² - Vùng karst ngập nước', 'Tháng 1 – Tháng 3 & Tháng 5', '/images/trang_an.jpg'),
 
 ('DD0007', 'Phan Thiết', 'Bình Thuận', 'Thiên đường nắng vàng biển xanh', 
  'Thủ phủ resort nghỉ dưỡng duyên hải Nam Trung Bộ nổi bật với những đồi cát bay ngút ngàn, bờ biển Mũi Né dài lộng gió và ẩm thực hải sản phong phú.', 
- 10.9804610, 108.2614740, '211 km² • Bờ biển 57 km', 'Tháng 10 – Tháng 4', '/images/mui_ne.jpg'),
+ 10.9804610, 108.2614740, '211 km² - Bờ biển 57 km', 'Tháng 10 – Tháng 4', '/images/mui_ne.jpg'),
 
 ('DD0008', 'Phú Quốc', 'Kiên Giang', 'Đảo ngọc thiên đường nghỉ dưỡng', 
  'Hòn đảo lớn nhất Việt Nam sở hữu những bãi biển trong xanh như ngọc bích, hoàng hôn rực rỡ, hệ thống resort sang trọng đẳng cấp quốc tế và hải sản tuyệt hảo.', 
- 10.2898790, 103.9840200, '589 km² • Thành phố đảo đầu tiên', 'Tháng 11 – Tháng 4', '/images/phu_quoc.jpg'),
+ 10.2898790, 103.9840200, '589 km² - Thành phố đảo đầu tiên', 'Tháng 11 – Tháng 4', '/images/phu_quoc.jpg'),
 
 ('DD0009', 'Sapa', 'Lào Cai', 'Thị trấn trong mây & Nóc nhà Đông Dương', 
  'Thị trấn vùng cao Tây Bắc ẩn hiện trong màn sương mờ ảo, nơi có đỉnh Fansipan hùng vĩ cao 3.143m, những thửa ruộng bậc thang tuyệt mỹ và bản làng đậm đà bản sắc.', 
- 22.3363610, 103.8437880, '685 km² • Độ cao 1.600m', 'Tháng 9 – Tháng 11 & Tháng 12 – Tháng 2', '/images/fansipan.jpg'),
+ 22.3363610, 103.8437880, '685 km² - Độ cao 1.600m', 'Tháng 9 – Tháng 11 & Tháng 12 – Tháng 2', '/images/fansipan.jpg'),
 
 ('DD0010', 'Vịnh Hạ Long', 'Quảng Ninh', 'Kỳ quan Thiên nhiên Thế giới UNESCO', 
  'Di sản thiên nhiên thế giới ngoạn mục với gần 2.000 hòn đảo đá vôi nhấp nhô trên làn nước xanh ngọc lục bảo, hệ thống hang động thạch nhũ huyền ảo triệu năm.', 
- 20.9100510, 107.1839020, '1.553 km² • 1.969 hòn đảo', 'Tháng 4 – Tháng 6 & Tháng 9 – Tháng 11', '/images/vinh_ha_long.jpg');
+ 20.9100510, 107.1839020, '1.553 km² - 1.969 hòn đảo', 'Tháng 4 – Tháng 6 & Tháng 9 – Tháng 11', '/images/vinh_ha_long.jpg');
 
 SELECT setval('seq_dia_diem', 10);
 

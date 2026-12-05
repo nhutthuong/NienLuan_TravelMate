@@ -318,7 +318,7 @@ const ServicesTab = ({
                             </span>
                             {service.diemNoiBat && (
                               <span className="text-[11px] text-slate-400 truncate min-w-0 flex-1 hidden sm:inline" title={service.diemNoiBat}>
-                                • {service.diemNoiBat}
+                                - {service.diemNoiBat}
                               </span>
                             )}
                           </div>

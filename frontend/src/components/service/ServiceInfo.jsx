@@ -6,38 +6,14 @@ import {
   Check,
   Ticket,
   Clock,
-  Waves,
-  Mountain,
-  Footprints,
-  Anchor,
-  Utensils,
-  Sun,
-  Camera,
-  Eye,
-  Landmark,
-  Zap,
-  Bike,
   MapPin,
   ExternalLink,
 } from 'lucide-react';
+import { renderActivityIcon } from '../../utils/activityIcons';
+import { renderAmenityIcon } from '../../utils/amenityIcons';
 
-const getActivityIcon = (iconName) => {
-  switch (iconName) {
-    case 'waves': return <Waves className="w-4 h-4 text-sky-600" />;
-    case 'mountain': return <Mountain className="w-4 h-4 text-emerald-600" />;
-    case 'footprints': return <Footprints className="w-4 h-4 text-amber-600" />;
-    case 'anchor': return <Anchor className="w-4 h-4 text-blue-600" />;
-    case 'utensils': return <Utensils className="w-4 h-4 text-rose-600" />;
-    case 'compass': return <Compass className="w-4 h-4 text-teal-600" />;
-    case 'sun': return <Sun className="w-4 h-4 text-amber-500" />;
-    case 'camera': return <Camera className="w-4 h-4 text-purple-600" />;
-    case 'eye': return <Eye className="w-4 h-4 text-indigo-600" />;
-    case 'landmark': return <Landmark className="w-4 h-4 text-yellow-700" />;
-    case 'zap': return <Zap className="w-4 h-4 text-orange-500" />;
-    case 'bike': return <Bike className="w-4 h-4 text-green-600" />;
-    default: return <Sparkles className="w-4 h-4 text-amber-500" />;
-  }
-};
+const getActivityIcon = (iconName) => renderActivityIcon(iconName, 'w-4 h-4');
+const getAmenityIcon = (iconName) => renderAmenityIcon(iconName, 'w-4 h-4');
 
 const ServiceInfo = ({ data, isHotel, isAttraction }) => {
   return (
@@ -89,8 +65,8 @@ const ServiceInfo = ({ data, isHotel, isAttraction }) => {
                     key={idx}
                     className="flex items-start gap-3 p-3 bg-slate-50 rounded-2xl border border-slate-100"
                   >
-                    <div className="mt-0.5 w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-4 h-4" />
+                    <div className="mt-0.5 w-8 h-8 rounded-xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center flex-shrink-0">
+                      {getAmenityIcon(typeof item === 'object' ? item.icon : 'sparkles')}
                     </div>
                     <div>
                       <span className="text-gray-800 font-semibold text-sm block">

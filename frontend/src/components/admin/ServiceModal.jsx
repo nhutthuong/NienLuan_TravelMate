@@ -18,7 +18,14 @@ import {
   Compass,
   Check,
   ExternalLink,
+  Wand2,
 } from 'lucide-react';
+import ActivityIconPicker from './ActivityIconPicker';
+import {
+  AMENITY_ICON_OPTIONS,
+  getAmenityIconMeta,
+  suggestAmenityIcon,
+} from '../../utils/amenityIcons';
 
 const DEFAULT_CATEGORIES = [
   { maLoaiHinh: 'LH0001', ten: 'Thiên nhiên' },
@@ -36,7 +43,7 @@ const DEFAULT_CATEGORIES = [
 
 const DEFAULT_AMENITIES = [
   { maTienNghi: 'TN0001', ten: 'Hồ bơi vô cực view biển/núi', icon: 'waves' },
-  { maTienNghi: 'TN0002', ten: 'Spa & Trị liệu thảo mộc', icon: 'sparkles' },
+  { maTienNghi: 'TN0002', ten: 'Spa & Trị liệu thảo mộc', icon: 'flower' },
   { maTienNghi: 'TN0003', ten: 'Bãi biển riêng biệt lập', icon: 'umbrella' },
   { maTienNghi: 'TN0004', ten: 'Suối khoáng nóng tự nhiên', icon: 'flame' },
   { maTienNghi: 'TN0005', ten: 'Nhà hàng Fine Dining cao cấp', icon: 'utensils' },
@@ -64,6 +71,8 @@ const ServiceModal = ({
   const [manualUrlInput, setManualUrlInput] = useState('');
   const [newAmenityInput, setNewAmenityInput] = useState('');
   const [newAmenityNoteInput, setNewAmenityNoteInput] = useState('');
+  const [newAmenityIcon, setNewAmenityIcon] = useState('sparkles');
+  const [isCustomAmenityIconManual, setIsCustomAmenityIconManual] = useState(false);
   const [amenityError, setAmenityError] = useState(null);
   const [uploadError, setUploadError] = useState(null);
   const [nameError, setNameError] = useState('');
@@ -79,6 +88,8 @@ const ServiceModal = ({
       setAmenityError(null);
       setNewAmenityInput('');
       setNewAmenityNoteInput('');
+      setNewAmenityIcon('sparkles');
+      setIsCustomAmenityIconManual(false);
       setShowManualUrl(false);
       setManualUrlInput('');
     }
@@ -206,12 +217,20 @@ const ServiceModal = ({
       currentList.push({
         maTienNghi: preset.maTienNghi,
         ten: presetName,
-        icon: preset.icon || 'sparkles',
+        icon: preset.icon || suggestAmenityIcon(presetName),
         ghiChu: '',
         thuTu: currentList.length + 1,
       });
     }
     setServiceForm({ ...serviceForm, tienNghiList: currentList });
+  };
+
+  const handleNewAmenityNameChange = (val) => {
+    setNewAmenityInput(val);
+    if (amenityError) setAmenityError(null);
+    if (!isCustomAmenityIconManual) {
+      setNewAmenityIcon(suggestAmenityIcon(val));
+    }
   };
 
   const handleAddCustomAmenity = () => {
@@ -235,15 +254,19 @@ const ServiceModal = ({
       return;
     }
 
+    const chosenIcon = isCustomAmenityIconManual ? newAmenityIcon : suggestAmenityIcon(trimmedName);
+
     currentList.push({
       ten: trimmedName,
-      icon: 'sparkles',
+      icon: chosenIcon || 'sparkles',
       ghiChu: newAmenityNoteInput.trim(),
       thuTu: currentList.length + 1,
     });
     setServiceForm({ ...serviceForm, tienNghiList: currentList });
     setNewAmenityInput('');
     setNewAmenityNoteInput('');
+    setNewAmenityIcon('sparkles');
+    setIsCustomAmenityIconManual(false);
   };
 
   const handleKeyDownAmenity = (e) => {
@@ -258,11 +281,35 @@ const ServiceModal = ({
     if (!currentList[index]) return;
     const item = currentList[index];
     if (typeof item === 'string') {
-      currentList[index] = { ten: item, ghiChu: note, thuTu: index + 1 };
+      currentList[index] = { ten: item, icon: suggestAmenityIcon(item), ghiChu: note, thuTu: index + 1 };
     } else {
       currentList[index] = { ...item, ghiChu: note };
     }
     setServiceForm({ ...serviceForm, tienNghiList: currentList });
+  };
+
+  const handleUpdateAmenityIcon = (index, iconKey) => {
+    const currentList = Array.isArray(serviceForm.tienNghiList) ? [...serviceForm.tienNghiList] : [];
+    if (!currentList[index]) return;
+    const item = currentList[index];
+    if (typeof item === 'string') {
+      currentList[index] = { ten: item, icon: iconKey, ghiChu: '', thuTu: index + 1 };
+    } else {
+      currentList[index] = { ...item, icon: iconKey };
+    }
+    setServiceForm({ ...serviceForm, tienNghiList: currentList });
+  };
+
+  const handleAutoSuggestAllAmenityIcons = () => {
+    const currentList = Array.isArray(serviceForm.tienNghiList) ? [...serviceForm.tienNghiList] : [];
+    const updated = currentList.map((item, idx) => {
+      const name = typeof item === 'string' ? item : item?.ten || item?.maTienNghi || '';
+      const suggested = suggestAmenityIcon(name);
+      return typeof item === 'string'
+        ? { ten: item, icon: suggested, ghiChu: '', thuTu: idx + 1 }
+        : { ...item, icon: suggested };
+    });
+    setServiceForm({ ...serviceForm, tienNghiList: updated });
   };
 
   const handleRemoveAmenity = (index) => {
@@ -646,6 +693,8 @@ const ServiceModal = ({
               <div className="flex flex-wrap gap-1.5">
                 {amenitiesList.map((preset) => {
                   const presetName = preset.ten || preset.name || '';
+                  const presetIconMeta = getAmenityIconMeta(preset.icon || suggestAmenityIcon(presetName));
+                  const PresetIconComp = presetIconMeta.Component;
                   const isSelected = Array.isArray(serviceForm.tienNghiList) && serviceForm.tienNghiList.some(
                     (item) => (typeof item === 'string' ? item : item?.ten || '').toLowerCase() === presetName.toLowerCase()
                   );
@@ -660,7 +709,7 @@ const ServiceModal = ({
                           : 'bg-white text-slate-700 border-slate-200 hover:border-amber-300 hover:bg-amber-50/40'
                       }`}
                     >
-                      <Sparkles size={11} className={isSelected ? 'text-amber-200' : 'text-amber-500'} />
+                      <PresetIconComp className={`w-3 h-3 shrink-0 ${isSelected ? 'text-amber-100' : presetIconMeta.colorClass}`} />
                       <span>{presetName}</span>
                       {isSelected && <span className="text-[10px] ml-0.5">✓</span>}
                     </button>
@@ -671,24 +720,37 @@ const ServiceModal = ({
 
             {/* Form thêm tiện ích riêng biệt & ghi chú */}
             <div className="p-3.5 bg-white/80 rounded-2xl border border-amber-200/60 space-y-2.5">
-              <span className="text-xs font-bold text-amber-900 block">
-                Nhập tiện ích nghỉ dưỡng mới &amp; Ghi chú:
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                <div className="sm:col-span-6">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="text-xs font-bold text-amber-900">
+                  Nhập tiện ích nghỉ dưỡng mới &amp; Ghi chú:
+                </span>
+                <span className="text-[11px] text-amber-700/90">
+                  Tự gợi ý icon theo tên - bấm vào icon để chọn lại
+                </span>
+              </div>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <div className="flex items-center gap-2 flex-[1.5] min-w-0">
+                  <ActivityIconPicker
+                    value={newAmenityIcon}
+                    onChange={(iconKey) => {
+                      setNewAmenityIcon(iconKey);
+                      setIsCustomAmenityIconManual(true);
+                    }}
+                    options={AMENITY_ICON_OPTIONS}
+                    getMeta={getAmenityIconMeta}
+                    headerLabel="Chọn biểu tượng tiện ích"
+                    title="Chọn biểu tượng cho tiện ích mới"
+                  />
                   <input
                     type="text"
                     value={newAmenityInput}
-                    onChange={(e) => {
-                      setNewAmenityInput(e.target.value);
-                      if (amenityError) setAmenityError(null);
-                    }}
+                    onChange={(e) => handleNewAmenityNameChange(e.target.value)}
                     onKeyDown={handleKeyDownAmenity}
                     placeholder="Tên tiện ích (VD: Bể sục Jacuzzi ngoài trời...)"
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
-                <div className="sm:col-span-4">
+                <div className="flex-1 min-w-0">
                   <input
                     type="text"
                     value={newAmenityNoteInput}
@@ -698,7 +760,7 @@ const ServiceModal = ({
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
-                <div className="sm:col-span-2">
+                <div className="sm:w-20 shrink-0">
                   <button
                     type="button"
                     onClick={handleAddCustomAmenity}
@@ -720,9 +782,22 @@ const ServiceModal = ({
 
             {/* Danh sách các tiện ích đã gán cho khách sạn */}
             <div className="space-y-2">
-              <span className="text-[11px] font-semibold text-slate-600 block">
-                Danh sách tiện ích của khách sạn ({serviceForm.tienNghiList?.length || 0}):
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-slate-600">
+                  Danh sách tiện ích của khách sạn ({serviceForm.tienNghiList?.length || 0}):
+                </span>
+                {Array.isArray(serviceForm.tienNghiList) && serviceForm.tienNghiList.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleAutoSuggestAllAmenityIcons}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200/80 text-[11px] font-semibold transition-colors cursor-pointer"
+                    title="Tự động chọn icon phù hợp theo từ khóa cho toàn bộ danh sách tiện ích"
+                  >
+                    <Wand2 size={12} />
+                    <span>Tự gợi ý icon theo tên</span>
+                  </button>
+                )}
+              </div>
 
               {(!serviceForm.tienNghiList || serviceForm.tienNghiList.length === 0) ? (
                 <div className="p-4 bg-white/70 rounded-2xl border border-slate-200 text-center text-xs text-slate-400 italic">
@@ -733,6 +808,7 @@ const ServiceModal = ({
                   {serviceForm.tienNghiList.map((item, idx) => {
                     const amenityName = typeof item === 'string' ? item : item?.ten || item?.maTienNghi || '';
                     const amenityNote = typeof item === 'object' ? (item?.ghiChu || '') : '';
+                    const amenityIcon = typeof item === 'object' ? (item?.icon || 'sparkles') : 'sparkles';
                     return (
                       <div
                         key={idx}
@@ -742,7 +818,15 @@ const ServiceModal = ({
                           <span className="w-5 h-5 rounded-md bg-amber-100 text-amber-800 font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
                             #{idx + 1}
                           </span>
-                          <Sparkles size={13} className="text-amber-500 shrink-0" />
+                          <ActivityIconPicker
+                            compact
+                            value={amenityIcon}
+                            onChange={(nextIcon) => handleUpdateAmenityIcon(idx, nextIcon)}
+                            options={AMENITY_ICON_OPTIONS}
+                            getMeta={getAmenityIconMeta}
+                            headerLabel="Chọn biểu tượng tiện ích"
+                            title="Đổi biểu tượng tiện ích"
+                          />
                           <span className="text-xs font-bold text-slate-800 truncate" title={amenityName}>
                             {amenityName}
                           </span>

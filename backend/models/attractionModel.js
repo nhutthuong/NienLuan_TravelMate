@@ -364,23 +364,30 @@ const createAttraction = async (data, loaiHinhList = [], hoatDongList = [], medi
         const activityText = (typeof hd === 'string' ? hd : (hd?.ten || hd?.maHoatDong || '')).trim();
         const ghiChu = typeof hd === 'object' ? (hd?.ghiChu || null) : null;
         const thuTu = typeof hd === 'object' ? (hd?.thuTu || i + 1) : i + 1;
-        const icon = typeof hd === 'object' ? (hd?.icon || 'sparkles') : 'sparkles';
+        const explicitIcon = typeof hd === 'object' && hd?.icon ? String(hd.icon).trim() : null;
+        const icon = explicitIcon || 'sparkles';
 
         if (!activityText) continue;
 
         let activityId = null;
         if (/^HD\d+$/i.test(activityText)) {
           activityId = activityText.toUpperCase();
+          if (explicitIcon) {
+            await client.query('UPDATE HoatDong SET icon = $1 WHERE mahoatdong = $2', [explicitIcon, activityId]);
+          }
         } else {
           // Tìm theo tên trong bảng HoatDong
           const findRes = await client.query('SELECT mahoatdong FROM HoatDong WHERE LOWER(ten) = LOWER($1)', [activityText]);
           if (findRes.rows.length > 0) {
             activityId = findRes.rows[0].mahoatdong;
+            if (explicitIcon) {
+              await client.query('UPDATE HoatDong SET icon = $1 WHERE mahoatdong = $2', [explicitIcon, activityId]);
+            }
           } else {
             // Tự động tạo mới vào bảng HoatDong nếu chưa có
             const insertHdRes = await client.query(
               'INSERT INTO HoatDong (ten, icon) VALUES ($1, $2) RETURNING mahoatdong',
-              [activityText, icon || 'sparkles']
+              [activityText, icon]
             );
             activityId = insertHdRes.rows[0].mahoatdong;
           }
@@ -481,23 +488,30 @@ const updateAttraction = async (maDiemTQ, data, loaiHinhList = null, hoatDongLis
         const activityText = (typeof hd === 'string' ? hd : (hd?.ten || hd?.maHoatDong || '')).trim();
         const ghiChu = typeof hd === 'object' ? (hd?.ghiChu || null) : null;
         const thuTu = typeof hd === 'object' ? (hd?.thuTu || i + 1) : i + 1;
-        const icon = typeof hd === 'object' ? (hd?.icon || 'sparkles') : 'sparkles';
+        const explicitIcon = typeof hd === 'object' && hd?.icon ? String(hd.icon).trim() : null;
+        const icon = explicitIcon || 'sparkles';
 
         if (!activityText) continue;
 
         let activityId = null;
         if (/^HD\d+$/i.test(activityText)) {
           activityId = activityText.toUpperCase();
+          if (explicitIcon) {
+            await client.query('UPDATE HoatDong SET icon = $1 WHERE mahoatdong = $2', [explicitIcon, activityId]);
+          }
         } else {
           // Tìm theo tên trong bảng HoatDong
           const findRes = await client.query('SELECT mahoatdong FROM HoatDong WHERE LOWER(ten) = LOWER($1)', [activityText]);
           if (findRes.rows.length > 0) {
             activityId = findRes.rows[0].mahoatdong;
+            if (explicitIcon) {
+              await client.query('UPDATE HoatDong SET icon = $1 WHERE mahoatdong = $2', [explicitIcon, activityId]);
+            }
           } else {
             // Tự động tạo mới vào bảng HoatDong nếu chưa có
             const insertHdRes = await client.query(
               'INSERT INTO HoatDong (ten, icon) VALUES ($1, $2) RETURNING mahoatdong',
-              [activityText, icon || 'sparkles']
+              [activityText, icon]
             );
             activityId = insertHdRes.rows[0].mahoatdong;
           }

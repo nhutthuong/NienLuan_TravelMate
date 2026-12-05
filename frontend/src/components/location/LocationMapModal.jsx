@@ -30,7 +30,7 @@ const LocationMapModal = ({ location, onClose }) => {
             <span className="font-mono font-medium text-gray-700">
               {location.viDo}°N, {location.kinhDo}°E
             </span>{' '}
-            • {location.tinhThanh}
+            - {location.tinhThanh}
           </p>
         </div>
 

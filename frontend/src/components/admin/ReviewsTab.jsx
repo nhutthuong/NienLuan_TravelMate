@@ -100,7 +100,7 @@ const ReviewsTab = ({
           <div>
             <span className="text-xs text-slate-500 font-medium">Khách Sạn / Điểm TQ</span>
             <div className="text-sm font-bold text-slate-800 mt-1">
-              <span className="text-sky-600">{hotelCount} KS</span> • <span className="text-indigo-600">{attractionCount} Điểm TQ</span>
+              <span className="text-sky-600">{hotelCount} KS</span> - <span className="text-indigo-600">{attractionCount} Điểm TQ</span>
             </div>
           </div>
           <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100">

@@ -174,7 +174,7 @@ const PreferencesTab = ({
                     {isSelected && <Check size={13} className="stroke-[3]" />}
                     <span>{cat.ten}</span>
                     {isUserPref && !isSelected && (
-                      <span className="text-[10px] text-sky-600 font-bold ml-0.5">• Gu của bạn</span>
+                      <span className="text-[10px] text-sky-600 font-bold ml-0.5">- Gu của bạn</span>
                     )}
                   </button>
                 );

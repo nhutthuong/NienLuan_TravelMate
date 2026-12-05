@@ -78,7 +78,7 @@ const ServiceHeader = ({
           <p className="text-gray-600 text-sm flex flex-wrap items-center gap-1.5">
             <MapPin className="w-4 h-4 text-rose-500 flex-shrink-0" />
             <span>{data.diaChi}</span>
-            {data.tenDiaDiem && <span>• {data.tenDiaDiem}</span>}
+            {data.tenDiaDiem && <span>- {data.tenDiaDiem}</span>}
             {data.tinhThanh && <span>, {data.tinhThanh}</span>}
             {data.viDo && data.kinhDo && (
               <span className="font-mono text-xs text-sky-700 bg-sky-50 border border-sky-100 px-2 py-0.5 rounded-md">

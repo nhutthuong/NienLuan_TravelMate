@@ -221,7 +221,7 @@ const AiPredictTab = ({
                       {(predictionResult.location.danhHieu ||
                         predictionResult.location.danhhieu) && (
                           <>
-                            <span>•</span>
+                            <span>-</span>
                             <span className="text-slate-600">
                               {predictionResult.location.danhHieu ||
                                 predictionResult.location.danhhieu}

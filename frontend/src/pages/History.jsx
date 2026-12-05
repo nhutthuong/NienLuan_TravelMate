@@ -873,7 +873,7 @@ const History = () => {
                           {selectedItem.predictedLocation?.name || 'Địa danh'}
                         </h4>
                         <p className="text-sm text-slate-600 font-medium">
-                          {selectedItem.predictedLocation?.province || 'Việt Nam'} • {selectedItem.predictedLocation?.danhHieu || selectedItem.predictedLocation?.category || 'Điểm đến du lịch'}
+                          {selectedItem.predictedLocation?.province || 'Việt Nam'} - {selectedItem.predictedLocation?.danhHieu || selectedItem.predictedLocation?.category || 'Điểm đến du lịch'}
                         </p>
                         <div className="text-xs text-slate-500 flex items-center justify-center sm:justify-start gap-1">
                           <Clock size={13} />

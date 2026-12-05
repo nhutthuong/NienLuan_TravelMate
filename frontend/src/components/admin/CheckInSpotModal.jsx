@@ -19,7 +19,10 @@ import {
   Trash2,
   Link as LinkIcon,
   AlertCircle,
+  Wand2,
 } from 'lucide-react';
+import ActivityIconPicker from './ActivityIconPicker';
+import { getActivityIconMeta, suggestActivityIcon } from '../../utils/activityIcons';
 
 const DEFAULT_CATEGORIES = [
   { maLoaiHinh: 'LH0001', ten: 'Thiên nhiên' },
@@ -36,16 +39,16 @@ const DEFAULT_CATEGORIES = [
 ];
 
 const DEFAULT_ACTIVITIES = [
-  { maHoatDong: 'HD0001', ten: 'Chèo thuyền Kayak' },
-  { maHoatDong: 'HD0002', ten: 'Đi cáp treo ngắm cảnh' },
-  { maHoatDong: 'HD0003', ten: 'Trekking & Leo núi' },
-  { maHoatDong: 'HD0004', ten: 'Lặn ngắm san hô' },
-  { maHoatDong: 'HD0005', ten: 'Thưởng thức ẩm thực đường phố' },
-  { maHoatDong: 'HD0006', ten: 'Chiêm bái cầu an' },
-  { maHoatDong: 'HD0007', ten: 'Đi thuyền nan vãn cảnh' },
-  { maHoatDong: 'HD0008', ten: 'Trượt cát & Lái xe địa hình ATV' },
-  { maHoatDong: 'HD0009', ten: 'Chụp ảnh check-in hoàng hôn' },
-  { maHoatDong: 'HD0010', ten: 'Khám phá hang động thạch nhũ' },
+  { maHoatDong: 'HD0001', ten: 'Chèo thuyền Kayak', icon: 'anchor' },
+  { maHoatDong: 'HD0002', ten: 'Đi cáp treo ngắm cảnh', icon: 'eye' },
+  { maHoatDong: 'HD0003', ten: 'Trekking & Leo núi', icon: 'footprints' },
+  { maHoatDong: 'HD0004', ten: 'Lặn ngắm san hô', icon: 'waves' },
+  { maHoatDong: 'HD0005', ten: 'Thưởng thức ẩm thực đường phố', icon: 'utensils' },
+  { maHoatDong: 'HD0006', ten: 'Chiêm bái cầu an', icon: 'landmark' },
+  { maHoatDong: 'HD0007', ten: 'Đi thuyền nan vãn cảnh', icon: 'anchor' },
+  { maHoatDong: 'HD0008', ten: 'Trượt cát & Lái xe địa hình ATV', icon: 'zap' },
+  { maHoatDong: 'HD0009', ten: 'Chụp ảnh check-in hoàng hôn', icon: 'camera' },
+  { maHoatDong: 'HD0010', ten: 'Khám phá hang động thạch nhũ', icon: 'mountain' },
 ];
 
 const CheckInSpotModal = ({
@@ -65,6 +68,8 @@ const CheckInSpotModal = ({
   const [manualUrlInput, setManualUrlInput] = useState('');
   const [newActivityInput, setNewActivityInput] = useState('');
   const [newActivityNoteInput, setNewActivityNoteInput] = useState('');
+  const [newActivityIcon, setNewActivityIcon] = useState('sparkles');
+  const [isCustomIconManual, setIsCustomIconManual] = useState(false);
   const [uploadError, setUploadError] = useState(null);
   const [activityError, setActivityError] = useState(null);
   const [nameError, setNameError] = useState('');
@@ -76,6 +81,10 @@ const CheckInSpotModal = ({
       setFormError('');
       setUploadError(null);
       setActivityError(null);
+      setNewActivityInput('');
+      setNewActivityNoteInput('');
+      setNewActivityIcon('sparkles');
+      setIsCustomIconManual(false);
     }
   }, [isOpen, editingCheckIn]);
 
@@ -198,12 +207,19 @@ const CheckInSpotModal = ({
       currentList.push({
         maHoatDong: preset.maHoatDong,
         ten: presetName,
-        icon: preset.icon || 'sparkles',
+        icon: preset.icon || suggestActivityIcon(presetName),
         ghiChu: '',
         thuTu: currentList.length + 1,
       });
     }
     setCheckInForm({ ...checkInForm, hoatDongList: currentList });
+  };
+
+  const handleNewActivityNameChange = (val) => {
+    setNewActivityInput(val);
+    if (!isCustomIconManual) {
+      setNewActivityIcon(suggestActivityIcon(val));
+    }
   };
 
   const handleAddCustomActivity = () => {
@@ -221,15 +237,19 @@ const CheckInSpotModal = ({
       return;
     }
 
+    const chosenIcon = isCustomIconManual ? newActivityIcon : suggestActivityIcon(trimmedName);
+
     currentList.push({
       ten: trimmedName,
-      icon: 'sparkles',
+      icon: chosenIcon || 'sparkles',
       ghiChu: newActivityNoteInput.trim(),
       thuTu: currentList.length + 1,
     });
     setCheckInForm({ ...checkInForm, hoatDongList: currentList });
     setNewActivityInput('');
     setNewActivityNoteInput('');
+    setNewActivityIcon('sparkles');
+    setIsCustomIconManual(false);
   };
 
   const handleKeyDownActivity = (e) => {
@@ -244,10 +264,33 @@ const CheckInSpotModal = ({
     if (index >= 0 && index < currentList.length) {
       const item = currentList[index];
       currentList[index] = typeof item === 'string'
-        ? { ten: item, icon: 'sparkles', ghiChu: noteText, thuTu: index + 1 }
+        ? { ten: item, icon: suggestActivityIcon(item), ghiChu: noteText, thuTu: index + 1 }
         : { ...item, ghiChu: noteText };
       setCheckInForm({ ...checkInForm, hoatDongList: currentList });
     }
+  };
+
+  const handleUpdateActivityIcon = (index, iconKey) => {
+    const currentList = Array.isArray(checkInForm.hoatDongList) ? [...checkInForm.hoatDongList] : [];
+    if (index >= 0 && index < currentList.length) {
+      const item = currentList[index];
+      currentList[index] = typeof item === 'string'
+        ? { ten: item, icon: iconKey, ghiChu: '', thuTu: index + 1 }
+        : { ...item, icon: iconKey };
+      setCheckInForm({ ...checkInForm, hoatDongList: currentList });
+    }
+  };
+
+  const handleAutoSuggestAllIcons = () => {
+    const currentList = Array.isArray(checkInForm.hoatDongList) ? [...checkInForm.hoatDongList] : [];
+    const updated = currentList.map((item, idx) => {
+      const name = typeof item === 'string' ? item : item?.ten || item?.maHoatDong || '';
+      const suggested = suggestActivityIcon(name);
+      return typeof item === 'string'
+        ? { ten: item, icon: suggested, ghiChu: '', thuTu: idx + 1 }
+        : { ...item, icon: suggested };
+    });
+    setCheckInForm({ ...checkInForm, hoatDongList: updated });
   };
 
   const handleRemoveActivity = (indexToRemove) => {
@@ -717,6 +760,8 @@ const CheckInSpotModal = ({
               <div className="flex flex-wrap gap-1.5 p-2.5 bg-slate-50/80 rounded-2xl border border-slate-200/90 max-h-36 overflow-y-auto">
                 {activitiesList.map((preset) => {
                   const presetName = preset.ten || preset.name;
+                  const presetIconMeta = getActivityIconMeta(preset.icon || suggestActivityIcon(presetName));
+                  const PresetIconComp = presetIconMeta.Component;
                   const isSelected = Array.isArray(checkInForm.hoatDongList) && checkInForm.hoatDongList.some(
                     (item) => (typeof item === 'string' ? item : item?.ten || '').toLowerCase() === presetName.toLowerCase()
                   );
@@ -731,7 +776,7 @@ const CheckInSpotModal = ({
                           : 'bg-white text-slate-700 border-slate-200 hover:border-amber-300 hover:bg-amber-50/40'
                       }`}
                     >
-                      <Sparkles size={11} className={isSelected ? 'text-amber-200' : 'text-amber-500'} />
+                      <PresetIconComp className={`w-3 h-3 shrink-0 ${isSelected ? 'text-amber-100' : presetIconMeta.colorClass}`} />
                       <span>{presetName}</span>
                       {isSelected && <span className="text-[10px] ml-0.5">✓</span>}
                     </button>
@@ -742,21 +787,34 @@ const CheckInSpotModal = ({
 
             {/* Form thêm hoạt động trải nghiệm riêng & ghi chú */}
             <div className="p-3.5 bg-amber-50/40 rounded-2xl border border-amber-200/60 space-y-2.5">
-              <span className="text-xs font-bold text-amber-900 block">
-                Thêm hoạt động trải nghiệm riêng biệt &amp; Ghi chú:
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                <div className="sm:col-span-6">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="text-xs font-bold text-amber-900">
+                  Thêm hoạt động trải nghiệm riêng biệt &amp; Ghi chú:
+                </span>
+                <span className="text-[11px] text-amber-700/90">
+                  Tự gợi ý icon theo tên - bấm vào icon để chọn lại
+                </span>
+              </div>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <div className="flex items-center gap-2 flex-[1.5] min-w-0">
+                  <ActivityIconPicker
+                    value={newActivityIcon}
+                    onChange={(iconKey) => {
+                      setNewActivityIcon(iconKey);
+                      setIsCustomIconManual(true);
+                    }}
+                    title="Chọn biểu tượng cho hoạt động mới"
+                  />
                   <input
                     type="text"
                     value={newActivityInput}
-                    onChange={(e) => setNewActivityInput(e.target.value)}
+                    onChange={(e) => handleNewActivityNameChange(e.target.value)}
                     onKeyDown={handleKeyDownActivity}
                     placeholder="Tên hoạt động (VD: Đi xuồng ba lá...)"
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
-                <div className="sm:col-span-4">
+                <div className="flex-1 min-w-0">
                   <input
                     type="text"
                     value={newActivityNoteInput}
@@ -766,7 +824,7 @@ const CheckInSpotModal = ({
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
-                <div className="sm:col-span-2">
+                <div className="sm:w-20 shrink-0">
                   <button
                     type="button"
                     onClick={handleAddCustomActivity}
@@ -788,9 +846,22 @@ const CheckInSpotModal = ({
 
             {/* Danh sách các hoạt động đã gán cho điểm check-in */}
             <div className="space-y-2">
-              <span className="text-[11px] font-semibold text-slate-600 block">
-                Danh sách hoạt động của điểm tham quan ({checkInForm.hoatDongList?.length || 0}):
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-slate-600">
+                  Danh sách hoạt động của điểm tham quan ({checkInForm.hoatDongList?.length || 0}):
+                </span>
+                {Array.isArray(checkInForm.hoatDongList) && checkInForm.hoatDongList.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleAutoSuggestAllIcons}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200/80 text-[11px] font-semibold transition-colors cursor-pointer"
+                    title="Tự động chọn icon phù hợp theo từ khóa cho toàn bộ danh sách"
+                  >
+                    <Wand2 size={12} />
+                    <span>Tự gợi ý icon theo tên</span>
+                  </button>
+                )}
+              </div>
 
               {(!checkInForm.hoatDongList || checkInForm.hoatDongList.length === 0) ? (
                 <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-center text-xs text-slate-400 italic">
@@ -801,6 +872,7 @@ const CheckInSpotModal = ({
                   {checkInForm.hoatDongList.map((item, idx) => {
                     const activityName = typeof item === 'string' ? item : item?.ten || item?.maHoatDong || '';
                     const activityNote = typeof item === 'object' ? (item?.ghiChu || '') : '';
+                    const activityIcon = typeof item === 'object' ? (item?.icon || 'sparkles') : 'sparkles';
                     return (
                       <div
                         key={idx}
@@ -810,7 +882,12 @@ const CheckInSpotModal = ({
                           <span className="w-5 h-5 rounded-md bg-amber-100 text-amber-800 font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
                             #{idx + 1}
                           </span>
-                          <Sparkles size={13} className="text-amber-500 shrink-0" />
+                          <ActivityIconPicker
+                            compact
+                            value={activityIcon}
+                            onChange={(nextIcon) => handleUpdateActivityIcon(idx, nextIcon)}
+                            title="Đổi biểu tượng hoạt động"
+                          />
                           <span className="text-xs font-bold text-slate-800 truncate" title={activityName}>
                             {activityName}
                           </span>

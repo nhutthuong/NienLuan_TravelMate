@@ -29,7 +29,7 @@ const AdminHeader = ({ activeTab }) => {
           {getTabTitle()}
         </h2>
         <p className="text-xs text-slate-500 mt-0.5">
-          Hệ thống 3 tầng độc lập: ReactJS • Node.js Express • Microservice ResNet50 Flask
+          Hệ thống 3 tầng độc lập: ReactJS - Node.js Express - Microservice ResNet50 Flask
         </p>
       </div>
 

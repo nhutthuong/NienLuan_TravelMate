@@ -334,7 +334,7 @@ const DestinationsView = ({
                         : 'bg-sky-50 text-sky-600 border border-sky-100'
                     }`}
                   >
-                    • Gu của bạn
+                    - Gu của bạn
                   </span>
                 )}
               </button>

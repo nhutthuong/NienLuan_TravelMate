@@ -53,7 +53,7 @@ CREATE TABLE DiaDiem (
     MoTa TEXT,
     ViDo DECIMAL(10, 7),
     KinhDo DECIMAL(10, 7),
-    QuyMo VARCHAR(150), -- VD: "1.553 km² • 1.969 đảo"
+    QuyMo VARCHAR(150), -- VD: "1.553 km² - 1.969 đảo"
     ThoiDiemLyTuong VARCHAR(150), -- VD: "Tháng 10 – Tháng 4"
     anh_url TEXT NOT NULL
 );
