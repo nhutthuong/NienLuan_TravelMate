@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Star, Heart, ExternalLink, Sparkles, Trash2 } from 'lucide-react';
+import { MapPin, Star, Heart, ExternalLink, Sparkles, Trash2, Scale, Check } from 'lucide-react';
 
 const formatCurrency = (amount) => {
   if (!amount) return 'Liên hệ';
@@ -13,6 +13,8 @@ const HotelCard = ({
   onToggleWishlist,
   onRemove,
   onNavigate,
+  isCompared = false,
+  onToggleCompare,
   defaultImage = '/images/vinh_ha_long.jpg',
   isCompact = false,
 }) => {
@@ -29,7 +31,6 @@ const HotelCard = ({
   const reviewCount = hotel.soDanhGia || hotel.so_danh_gia || 100;
   const price = hotel.giaThamKhao || hotel.giathamkhao;
   const priceUnit = hotel.donViTinh || hotel.donvitinh || '/đêm';
-  const highlight = hotel.diemNoiBat || hotel.diemnoibat;
   const isFav = Boolean(hotel.isFavorited || hotel.is_favorited);
   const amenities = Array.isArray(hotel.tienNghi) ? hotel.tienNghi : [];
 
@@ -44,9 +45,11 @@ const HotelCard = ({
   return (
     <div
       onClick={handleCardClick}
-      className={`bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200 hover:-translate-y-1 hover:shadow-xl hover:border-teal-600/40 transition-all duration-300 group cursor-pointer flex flex-col ${
-        isCompact ? 'h-full' : ''
-      }`}
+      className={`bg-white rounded-2xl overflow-hidden shadow-sm border hover:-translate-y-1 hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col ${
+        isCompared
+          ? 'border-sky-500 ring-2 ring-sky-500/30'
+          : 'border-slate-200 hover:border-teal-600/40'
+      } ${isCompact ? 'h-full' : ''}`}
     >
       {/* Image & Overlay Badges */}
       <div className={`relative overflow-hidden bg-slate-100 ${isCompact ? 'h-48' : 'h-60'}`}>
@@ -109,7 +112,25 @@ const HotelCard = ({
           </button>
         ) : null}
 
-
+        {/* Compare Toggle Button */}
+        {onToggleCompare && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleCompare(hotel);
+            }}
+            className={`absolute bottom-3 right-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-sm border transition-all cursor-pointer ${
+              isCompared
+                ? 'bg-sky-600 hover:bg-sky-700 text-white border-sky-500'
+                : 'bg-white/95 hover:bg-sky-50 text-slate-700 hover:text-sky-700 border-white/80'
+            }`}
+            title={isCompared ? 'Bỏ chọn so sánh' : 'Thêm vào bảng so sánh khách sạn'}
+          >
+            {isCompared ? <Check size={14} /> : <Scale size={14} />}
+            <span>{isCompared ? 'Đã chọn so sánh' : 'So sánh'}</span>
+          </button>
+        )}
       </div>
 
       {/* Content Section */}
@@ -218,4 +239,3 @@ const HotelCard = ({
 };
 
 export default React.memo(HotelCard);
-

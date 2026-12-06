@@ -20,6 +20,7 @@ import StarRatingFilter from '../filters/StarRatingFilter';
 import AmenitiesFilter from '../filters/AmenitiesFilter';
 import PreferenceToggle from '../filters/PreferenceToggle';
 import HotelCard from './HotelCard';
+import useHotelCompare from '../../hooks/useHotelCompare';
 
 const formatNumberVN = (num) => {
   if (num === null || num === undefined || isNaN(num)) return '0';
@@ -50,6 +51,7 @@ const HotelsView = ({
 }) => {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
+  const { isCompared, toggleCompare } = useHotelCompare();
 
   const userPreferences = useMemo(() => {
     return Array.isArray(user?.soThich) ? user.soThich : [];
@@ -658,15 +660,20 @@ const HotelsView = ({
           ) : filteredHotels.length > 0 ? (
             /* Hotels Grid - 2 columns in right area for optimal readability */
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16">
-              {filteredHotels.map((hotel) => (
-                <HotelCard
-                  key={hotel.maKhachSan || hotel.makhachsan}
-                  hotel={hotel}
-                  matchedList={getHotelMatchedPreferences(hotel)}
-                  onToggleWishlist={handleToggleWishlist}
-                  onNavigate={(hotelId) => navigate(`/service/hotel/${hotelId}`)}
-                />
-              ))}
+              {filteredHotels.map((hotel) => {
+                const hotelId = hotel.maKhachSan || hotel.makhachsan;
+                return (
+                  <HotelCard
+                    key={hotelId}
+                    hotel={hotel}
+                    matchedList={getHotelMatchedPreferences(hotel)}
+                    onToggleWishlist={handleToggleWishlist}
+                    onNavigate={(id) => navigate(`/service/hotel/${id}`)}
+                    isCompared={isCompared(hotelId)}
+                    onToggleCompare={toggleCompare}
+                  />
+                );
+              })}
             </div>
           ) : (
             /* Empty State */

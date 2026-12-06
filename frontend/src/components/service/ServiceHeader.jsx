@@ -6,6 +6,8 @@ import {
   MapPin,
   ExternalLink,
   Heart,
+  Scale,
+  Check,
 } from 'lucide-react';
 
 const ServiceHeader = ({
@@ -17,6 +19,8 @@ const ServiceHeader = ({
   wishlistLoading,
   onToggleWishlist,
   onDirections,
+  isCompared = false,
+  onToggleCompare,
 }) => {
   return (
     <>
@@ -96,11 +100,27 @@ const ServiceHeader = ({
         </div>
 
         {/* Action Buttons */}
-        <div className="flex gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {isHotel && onToggleCompare && (
+            <button
+              type="button"
+              onClick={onToggleCompare}
+              className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl font-semibold text-sm shadow-sm transition border cursor-pointer ${
+                isCompared
+                  ? 'bg-sky-600 hover:bg-sky-700 text-white border-sky-600'
+                  : 'bg-white hover:bg-sky-50 text-sky-700 border-sky-200'
+              }`}
+              title={isCompared ? 'Bỏ khỏi danh sách so sánh' : 'Thêm khách sạn này vào bảng so sánh'}
+            >
+              {isCompared ? <Check className="w-4 h-4" /> : <Scale className="w-4 h-4" />}
+              <span>{isCompared ? 'Đã chọn so sánh' : 'So sánh'}</span>
+            </button>
+          )}
+
           <button
             onClick={onToggleWishlist}
             disabled={wishlistLoading}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm shadow-sm transition border cursor-pointer ${
+            className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl font-semibold text-sm shadow-sm transition border cursor-pointer ${
               isFavorited
                 ? 'bg-rose-50 text-rose-600 border-rose-200'
                 : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'

@@ -134,6 +134,7 @@ export const api = {
   attractions: {
     getAll: (params) => get('/attractions', params),
     getById: (id) => get(`/attractions/${id}`),
+    getNearby: (id, params) => get(`/attractions/${id}/nearby`, params),
     addReview: (id, payload) => post(`/attractions/${id}/reviews`, payload),
     updateReview: (id, reviewId, payload) =>
       put(reviewId ? `/attractions/${id}/reviews/${reviewId}` : `/attractions/${id}/reviews`, payload),
@@ -145,6 +146,7 @@ export const api = {
   hotels: {
     getAll: (params) => get('/hotels', params),
     getById: (id) => get(`/hotels/${id}`),
+    getNearby: (id, params) => get(`/hotels/${id}/nearby`, params),
     addReview: (id, payload) => post(`/hotels/${id}/reviews`, payload),
     updateReview: (id, reviewId, payload) =>
       put(reviewId ? `/hotels/${id}/reviews/${reviewId}` : `/hotels/${id}/reviews`, payload),

@@ -19,6 +19,7 @@ import api from '../services/api';
 import DestinationCard from '../components/explore/DestinationCard';
 import HotelCard from '../components/explore/HotelCard';
 import AttractionCard from '../components/location/AttractionCard';
+import useHotelCompare from '../hooks/useHotelCompare';
 
 const resolveImageUrl = (url, fallbackUrl = '/images/vinh_ha_long.jpg') => {
   if (!url || typeof url !== 'string' || url.trim() === '') return fallbackUrl;
@@ -44,6 +45,8 @@ const Wishlist = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [itemToDelete, setItemToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const { isCompared, toggleCompare, removeCompare } = useHotelCompare();
 
   useEffect(() => {
     let isMounted = true;
@@ -220,6 +223,9 @@ const Wishlist = () => {
           return true;
         })
       );
+      if (item.type === 'hotel') {
+        removeCompare(item.maKhachSan || item.id);
+      }
       setItemToDelete(null);
     } catch (err) {
       console.error('Loi khi xoa khoi wishlist:', err);
@@ -269,12 +275,15 @@ const Wishlist = () => {
               );
             }
             if (item.type === 'hotel') {
+              const hotelId = item.maKhachSan || item.id;
               return (
                 <HotelCard
                   key={key}
                   hotel={item}
                   onRemove={(targetItem) => setItemToDelete(targetItem)}
                   onNavigate={(id) => navigate(`/service/hotel/${id}`)}
+                  isCompared={isCompared(hotelId)}
+                  onToggleCompare={toggleCompare}
                 />
               );
             }

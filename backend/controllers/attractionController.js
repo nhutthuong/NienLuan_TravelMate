@@ -1,4 +1,6 @@
 const attractionModel = require('../models/attractionModel');
+const hotelModel = require('../models/hotelModel');
+const nearbyService = require('../services/nearbyService');
 
 const getAttractions = async (req, res) => {
   try {
@@ -31,6 +33,47 @@ const getAttractionDetail = async (req, res) => {
     }
 
     return res.status(200).json(attraction);
+  } catch (err) {
+    return res.status(500).json({ message: `Loi may chu: ${err.message}` });
+  }
+};
+
+const getAttractionNearby = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const radiusMeters = req.query.radius ? parseInt(req.query.radius, 10) : null;
+
+    const attraction = await attractionModel.getById(id);
+    if (!attraction) {
+      return res.status(404).json({ message: 'Khong tim thay diem tham quan' });
+    }
+
+    const [sameLocAttractions, sameLocHotels] = await Promise.all([
+      attractionModel.getAllAttractions({ maDiaDiem: attraction.maDiaDiem }),
+      hotelModel.getAllHotels({ maDiaDiem: attraction.maDiaDiem }),
+    ]);
+
+    const internal = nearbyService.buildInternalNearby({
+      currentType: 'attraction',
+      currentId: attraction.maDiemTQ,
+      lat: attraction.viDo,
+      lng: attraction.kinhDo,
+      attractions: sameLocAttractions,
+      hotels: sameLocHotels,
+      radiusMeters: radiusMeters ? Math.min(Math.max(radiusMeters, 500), 50000) : null,
+      limit: 20,
+    });
+
+    return res.status(200).json({
+      center: {
+        id: attraction.maDiemTQ,
+        type: 'attraction',
+        ten: attraction.ten,
+        viDo: attraction.viDo,
+        kinhDo: attraction.kinhDo,
+      },
+      internal,
+    });
   } catch (err) {
     return res.status(500).json({ message: `Loi may chu: ${err.message}` });
   }
@@ -131,6 +174,7 @@ const deleteReview = async (req, res) => {
 module.exports = {
   getAttractions,
   getAttractionDetail,
+  getAttractionNearby,
   addReview,
   updateReview,
   deleteReview,

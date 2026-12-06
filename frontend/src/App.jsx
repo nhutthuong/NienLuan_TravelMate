@@ -11,6 +11,10 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Admin from './pages/Admin';
 import { useAuth } from './context/AuthContext';
+import { HotelCompareProvider, useHotelCompare } from './context/HotelCompareContext';
+import HotelCompareBar from './components/hotel/HotelCompareBar';
+import HotelCompareModal from './components/hotel/HotelCompareModal';
+import HotelComparePickerModal from './components/hotel/HotelComparePickerModal';
 import './index.css';
 
 function AdminRoute({ children }) {
@@ -41,6 +45,57 @@ function AdminRoute({ children }) {
   }
 
   return children;
+}
+
+function GlobalHotelCompareOverlays({ hidden }) {
+  const {
+    compareList,
+    maxCompare,
+    isModalOpen,
+    isPickerOpen,
+    limitNotice,
+    isCompared,
+    toggleCompare,
+    removeCompare,
+    clearCompare,
+    openCompareModal,
+    closeCompareModal,
+    openPickerModal,
+    closePickerModal,
+  } = useHotelCompare();
+
+  if (hidden) return null;
+
+  return (
+    <>
+      <HotelCompareBar
+        compareList={compareList}
+        maxCompare={maxCompare}
+        isModalOpen={isModalOpen}
+        isPickerOpen={isPickerOpen}
+        limitNotice={limitNotice}
+        onRemove={removeCompare}
+        onClear={clearCompare}
+        onOpenCompare={openCompareModal}
+        onOpenPicker={openPickerModal}
+      />
+      <HotelComparePickerModal
+        isOpen={isPickerOpen}
+        compareList={compareList}
+        maxCompare={maxCompare}
+        isCompared={isCompared}
+        onToggleCompare={toggleCompare}
+        onOpenCompare={openCompareModal}
+        onClose={closePickerModal}
+      />
+      <HotelCompareModal
+        isOpen={isModalOpen}
+        hotels={compareList}
+        onClose={closeCompareModal}
+        onRemoveHotel={removeCompare}
+      />
+    </>
+  );
 }
 
 function MainLayout() {
@@ -74,12 +129,17 @@ function MainLayout() {
           {/* Add more routes later */}
         </Routes>
       </main>
+      <GlobalHotelCompareOverlays hidden={isAdminPath} />
     </div>
   );
 }
 
 function App() {
-  return <MainLayout />;
+  return (
+    <HotelCompareProvider>
+      <MainLayout />
+    </HotelCompareProvider>
+  );
 }
 
 export default App;

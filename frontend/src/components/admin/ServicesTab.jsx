@@ -278,6 +278,14 @@ const ServicesTab = ({
               </tr>
             ) : (
               currentServices.map((service) => {
+                const lowerName = (service.name || '').toLowerCase();
+                const accommodationGroup = lowerName.includes('resort')
+                  ? 'Resort'
+                  : lowerName.includes('homestay')
+                  ? 'Homestay'
+                  : lowerName.includes('villa')
+                  ? 'Villa'
+                  : 'Khách sạn';
                 return (
                   <tr key={service.id} className="hover:bg-slate-50/70 transition-colors">
                     {/* Mã ID & Phân loại badge */}
@@ -288,7 +296,7 @@ const ServicesTab = ({
                         </span>
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-sky-50 text-sky-700 text-[10px] font-semibold border border-sky-100 whitespace-nowrap shrink-0">
                           <Building2 size={10} className="text-sky-600 shrink-0" />
-                          <span>Resort</span>
+                          <span>{accommodationGroup}</span>
                         </span>
                       </div>
                     </td>

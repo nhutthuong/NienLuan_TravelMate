@@ -7,7 +7,9 @@ import {
   MapPin,
   Check,
   ExternalLink,
+  Scale,
 } from 'lucide-react';
+import useHotelCompare from '../../hooks/useHotelCompare';
 
 const LocationHotels = ({
   hotels = [],
@@ -18,6 +20,8 @@ const LocationHotels = ({
   onBookingRedirect,
   formatCurrency,
 }) => {
+  const { isCompared, toggleCompare } = useHotelCompare();
+
   return (
     <section>
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end mb-6 gap-4">
@@ -47,11 +51,15 @@ const LocationHotels = ({
         </div>
       ) : (
         <div className="flex flex-col gap-6">
-          {hotels.map((hotel) => (
+          {hotels.map((hotel) => {
+            const compared = isCompared(hotel.maKhachSan);
+            return (
             <div
               key={hotel.maKhachSan}
               onClick={() => onNavigateHotel(hotel.maKhachSan)}
-              className="flex flex-col md:flex-row bg-white rounded-3xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.05)] border border-slate-100 cursor-pointer hover:shadow-xl transition-shadow group"
+              className={`flex flex-col md:flex-row bg-white rounded-3xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.05)] border cursor-pointer hover:shadow-xl transition-all group ${
+                compared ? 'border-sky-500 ring-2 ring-sky-500/25' : 'border-slate-100'
+              }`}
             >
               <div className="relative md:w-2/5 h-64 md:h-auto overflow-hidden bg-slate-100">
                 <img
@@ -90,6 +98,23 @@ const LocationHotels = ({
                     {hotel.tenDiaDiem || hotel.tinhThanh}
                   </span>
                 ) : null}
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleCompare(hotel);
+                  }}
+                  className={`absolute bottom-3 right-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold shadow-md backdrop-blur-sm border transition-all cursor-pointer ${
+                    compared
+                      ? 'bg-sky-600 hover:bg-sky-700 text-white border-sky-500'
+                      : 'bg-white/95 hover:bg-sky-50 text-slate-700 hover:text-sky-700 border-white/80'
+                  }`}
+                  title={compared ? 'Bỏ chọn so sánh' : 'Thêm vào bảng so sánh khách sạn'}
+                >
+                  {compared ? <Check className="w-3.5 h-3.5" /> : <Scale className="w-3.5 h-3.5" />}
+                  <span>{compared ? 'Đã chọn so sánh' : 'So sánh'}</span>
+                </button>
               </div>
 
               <div className="p-6 md:w-3/5 flex flex-col justify-between">
@@ -182,7 +207,8 @@ const LocationHotels = ({
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>

@@ -3,12 +3,14 @@ import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Building } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useHotelCompare } from '../context/HotelCompareContext';
 import Footer from '../components/Footer';
 
 // Modular child components
 import ServiceHeader from '../components/service/ServiceHeader';
 import ServiceGallery from '../components/service/ServiceGallery';
 import ServiceInfo from '../components/service/ServiceInfo';
+import ServiceNearby from '../components/service/ServiceNearby';
 import ServiceReviews from '../components/service/ServiceReviews';
 import ServiceSidebar from '../components/service/ServiceSidebar';
 import ServiceContactModal from '../components/service/ServiceContactModal';
@@ -18,6 +20,7 @@ const ServiceDetail = () => {
   const locationState = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
+  const { isCompared, toggleCompare } = useHotelCompare();
 
   const isHotel = type === 'hotel';
   const isAttraction = type === 'attraction' || type === 'spot';
@@ -352,6 +355,8 @@ const ServiceDetail = () => {
             wishlistLoading={wishlistLoading}
             onToggleWishlist={handleToggleWishlist}
             onDirections={handleDirections}
+            isCompared={isHotel && isCompared(data.maKhachSan)}
+            onToggleCompare={isHotel ? () => toggleCompare(data) : undefined}
           />
 
           {/* Gallery */}
@@ -368,6 +373,17 @@ const ServiceDetail = () => {
                 data={data}
                 isHotel={isHotel}
                 isAttraction={isAttraction}
+              />
+
+              <ServiceNearby
+                serviceId={isHotel ? data.maKhachSan : data.maDiemTQ}
+                isHotel={isHotel}
+                serviceName={data.ten}
+                regionName={data.tinhThanh || data.tenDiaDiem || ''}
+                onNavigateService={(targetType, targetId) =>
+                  navigate(`/service/${targetType}/${targetId}`)
+                }
+                formatCurrency={formatCurrency}
               />
 
               <ServiceReviews
