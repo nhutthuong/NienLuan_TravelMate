@@ -74,24 +74,24 @@ const ServiceNearby = ({
   return (
     <section className="bg-white p-6 sm:p-7 rounded-3xl border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] space-y-5">
       {/* Header & Radius Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <h2 className="text-xl sm:text-2xl font-bold text-gray-900 flex items-center gap-2">
             <Navigation className="w-5 h-5 text-sky-600 shrink-0" />
             <span>Địa điểm lân cận</span>
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
             Điểm check-in và khách sạn gần {serviceName} trên TravelMate
           </p>
         </div>
 
-        <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs font-semibold flex-wrap">
+        <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs font-semibold shrink-0 self-start sm:self-center whitespace-nowrap">
           {RADIUS_OPTIONS.map((opt) => (
             <button
               key={opt.label}
               type="button"
               onClick={() => setRadius(opt.value)}
-              className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                 radius === opt.value
                   ? 'bg-sky-600 text-white shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
