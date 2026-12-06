@@ -99,6 +99,21 @@ const ServiceDetail = () => {
   };
 
   const handleDirections = () => {
+    const name = (data?.ten || '').trim();
+    const region = (data?.tinhThanh || data?.tenDiaDiem || '').trim();
+    if (name) {
+      const placeQuery =
+        region && !name.toLowerCase().includes(region.toLowerCase())
+          ? `${name}, ${region}`
+          : name;
+      window.open(
+        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(placeQuery)}`,
+        '_blank',
+        'noopener,noreferrer'
+      );
+      return;
+    }
+
     const lat = (data?.viDo !== undefined && data?.viDo !== null && !isNaN(Number(data.viDo)))
       ? parseFloat(data.viDo)
       : null;
@@ -107,17 +122,11 @@ const ServiceDetail = () => {
       : null;
 
     if (lat !== null && lng !== null) {
-      // Khi truyền tọa độ GPS chính xác (lat, lng), Google Maps luôn cắm ghim đỏ (red marker pin) tại đúng vị trí
-      const label = encodeURIComponent(data.ten || 'Điểm đến');
       window.open(
-        `https://www.google.com/maps?q=${lat},${lng}+(${label})&hl=vi`,
+        `https://www.google.com/maps?q=${lat},${lng}&hl=vi`,
         '_blank',
         'noopener,noreferrer'
       );
-    } else {
-      // Dự phòng nếu chưa có tọa độ GPS: tìm theo tên + địa chỉ
-      const query = encodeURIComponent(`${data?.ten || ''} ${data?.diaChi || ''} ${data?.tinhThanh || ''}`.trim());
-      window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank', 'noopener,noreferrer');
     }
   };
 

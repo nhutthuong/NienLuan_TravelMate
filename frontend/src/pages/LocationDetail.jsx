@@ -8,6 +8,7 @@ import Footer from '../components/Footer';
 // Modular child components
 import LocationHero from '../components/location/LocationHero';
 import LocationOverview from '../components/location/LocationOverview';
+import LocationWeather from '../components/location/LocationWeather';
 import LocationAttractions from '../components/location/LocationAttractions';
 import LocationHotels from '../components/location/LocationHotels';
 import LocationRelated from '../components/location/LocationRelated';
@@ -249,6 +250,8 @@ const LocationDetail = () => {
           {/* Main Left Column */}
           <div className="flex-1 space-y-10">
             <LocationOverview location={location} />
+
+            <LocationWeather location={location} />
 
             <LocationAttractions
               attractions={spotsList}

@@ -439,7 +439,7 @@ const Admin = () => {
     } catch (err) {
       setGeneralNotice({
         title: 'Lỗi khi lưu thông tin địa danh',
-        message: err.message || 'Không thể lưu thông tin địa danh vào cơ sở dữ liệu.'
+        message: err.message || 'Không thể lưu thông tin địa danh vào hệ thống.'
       });
     } finally {
       setIsSavingDest(false);
@@ -1137,7 +1137,7 @@ const Admin = () => {
     } catch (err) {
       setGeneralNotice({
         title: 'Lỗi khi lưu thông tin khách sạn',
-        message: err.message || 'Không thể lưu thông tin khách sạn vào cơ sở dữ liệu.',
+        message: err.message || 'Không thể lưu thông tin khách sạn vào hệ thống.',
       });
     } finally {
       setIsSavingService(false);
@@ -1513,7 +1513,7 @@ const Admin = () => {
                 Địa danh <span className="font-semibold text-slate-900">"{aiProtectedDest.name}"</span> thuộc danh mục <span className="font-semibold text-slate-900">10 điểm đến gốc cốt lõi</span> gắn liền trực tiếp với bộ trọng số mô hình thị giác máy tính AI ResNet50.
               </p>
               <p className="text-xs text-slate-500">
-                Để bảo đảm hệ thống nhận diện hình ảnh hoạt động chính xác và nhất quán, hệ thống bảo lưu địa danh này và chỉ cho phép cập nhật thông tin mô tả, tọa độ và hình ảnh, không cho phép xóa khỏi cơ sở dữ liệu.
+                Để bảo đảm tính năng nhận diện hình ảnh hoạt động chính xác, hệ thống chỉ cho phép cập nhật thông tin mô tả, tọa độ và hình ảnh, không thể xóa địa danh này.
               </p>
             </div>
 
@@ -1554,7 +1554,7 @@ const Admin = () => {
               Xác nhận xóa địa danh
             </h3>
             <p className="text-sm text-slate-500 text-center mb-6 leading-relaxed">
-              Bạn có chắc chắn muốn xóa địa danh du lịch mở rộng <span className="font-semibold text-slate-800">"{destToDelete.name}"</span> (#{destToDelete.id})? Toàn bộ dữ liệu điểm check-in và khách sạn liên quan cũng sẽ bị ảnh hưởng.
+              Bạn có chắc chắn muốn xóa địa danh <span className="font-semibold text-slate-800">"{destToDelete.name}"</span> (#{destToDelete.id})? Toàn bộ dữ liệu điểm check-in và khách sạn liên quan cũng sẽ bị ảnh hưởng.
             </p>
             <div className="flex gap-3 justify-end">
               <button

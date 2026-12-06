@@ -153,15 +153,15 @@ const DestinationModal = ({
       <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-100 text-slate-800 animate-scaleUp overflow-hidden">
         {/* Header */}
         <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/60 shrink-0">
-          <div>
-            <h3 className="text-xl font-bold font-heading text-slate-900 flex items-center gap-2">
-              <Compass className="text-sky-600" size={22} />
-              <span>{editingDestination ? 'Chỉnh sửa Địa danh' : 'Thêm Địa danh mới'}</span>
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Cập nhật thông tin chi tiết bảng dữ liệu Địa điểm (DiaDiem) theo chuẩn tài liệu đặc tả
-            </p>
-          </div>
+          <h3 className="text-xl font-bold font-heading text-slate-900 flex items-center gap-2">
+            <Compass className="text-sky-600" size={22} />
+            <span>{editingDestination ? 'Chỉnh sửa Địa danh' : 'Thêm Địa danh mới'}</span>
+            {editingDestination && (
+              <span className="text-xs font-mono font-bold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-md">
+                #{editingDestination.id}
+              </span>
+            )}
+          </h3>
           <button
             type="button"
             onClick={onClose}
@@ -188,44 +188,6 @@ const DestinationModal = ({
               >
                 <X size={14} />
               </button>
-            </div>
-          )}
-
-          {/* AI Banner Specification Info */}
-          {editingDestination ? (
-            isAiLocation ? (
-              <div className="p-3.5 bg-sky-50 border border-sky-200/80 rounded-2xl flex items-start gap-3">
-                <div className="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-                  <Sparkles size={16} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-bold text-sky-950 uppercase tracking-wider">
-                      Địa danh gốc mô hình AI ResNet50
-                    </span>
-                    <span className="px-2 py-0.5 rounded-md bg-sky-200/70 text-sky-900 font-mono text-[11px] font-bold">
-                      Mã: #{editingDestination.id}
-                    </span>
-                  </div>
-                  <p className="text-xs text-sky-800 mt-1 leading-relaxed">
-                    Địa danh này gắn cố định với nhãn huấn luyện AI (Index 0 – 9). Theo quy định đặc tả, 10 địa điểm AI chỉ được phép chỉnh sửa các trường thông tin, không được phép xóa khỏi cơ sở dữ liệu.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center gap-2.5 text-xs text-slate-600">
-                <Info size={16} className="text-slate-500 shrink-0" />
-                <span>
-                  Địa danh mở rộng thủ công (#{editingDestination.id}) — Dùng để tra cứu và gán dịch vụ trên Web, không nằm trong tập huấn luyện nhận diện AI.
-                </span>
-              </div>
-            )
-          ) : (
-            <div className="p-3.5 bg-amber-50 border border-amber-200/80 rounded-2xl flex items-start gap-3">
-              <AlertTriangle size={18} className="text-amber-600 shrink-0 mt-0.5" />
-              <p className="text-xs text-amber-900 leading-relaxed">
-                <strong className="font-semibold">Quy định đặc tả:</strong> Địa điểm mới được tạo sẽ cấp mã tự động từ <code className="bg-amber-100 px-1 py-0.5 rounded font-mono">DD0011</code> trở đi, dùng để tra cứu trên Web. Mô hình AI ResNet50 giữ nguyên 10 nhãn gốc ban đầu (không mở rộng thêm nhãn AI).
-              </p>
             </div>
           )}
 
@@ -294,7 +256,7 @@ const DestinationModal = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Danh hiệu / Đặc trưng nổi bật (danhHieu)
+                Danh hiệu / Đặc trưng nổi bật
               </label>
               <input
                 type="text"
@@ -307,7 +269,7 @@ const DestinationModal = ({
 
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Thời điểm lý tưởng (thoiDiemLyTuong)
+                Thời điểm lý tưởng
               </label>
               <input
                 type="text"
@@ -323,7 +285,7 @@ const DestinationModal = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Quy mô (quyMo)
+                Quy mô
               </label>
               <input
                 type="text"
@@ -336,7 +298,7 @@ const DestinationModal = ({
 
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Vĩ độ (viDo)
+                Vĩ độ
               </label>
               <input
                 type="number"
@@ -350,7 +312,7 @@ const DestinationModal = ({
 
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Kinh độ (kinhDo)
+                Kinh độ
               </label>
               <input
                 type="number"
@@ -484,7 +446,7 @@ const DestinationModal = ({
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Phân loại Loại hình Du lịch (DiaDiem_LoaiHinh)
+                Phân loại Loại hình Du lịch
               </label>
               <span className="text-xs text-slate-500">
                 Đã chọn: <strong className="text-sky-600 font-semibold">{destForm.maLoaiHinhList?.length || 0}</strong> loại hình
@@ -517,7 +479,7 @@ const DestinationModal = ({
           {/* Group 6: Mô tả tổng quan, lịch sử, văn hóa (moTa) */}
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-              Mô tả tổng quan, lịch sử &amp; văn hóa (moTa)
+              Mô tả tổng quan, lịch sử &amp; văn hóa
             </label>
             <textarea
               rows={4}

@@ -363,19 +363,14 @@ const ServiceModal = ({
             <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600">
               <Building2 size={20} />
             </div>
-            <div>
-              <h3 className="text-lg font-bold font-heading text-slate-900 flex items-center gap-2">
-                {editingService ? 'Chỉnh sửa Khách sạn' : 'Thêm Khách sạn Mới'}
-                {editingService && (
-                  <span className="text-xs font-mono font-bold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-md">
-                    #{editingService.id}
-                  </span>
-                )}
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Quản lý khách sạn & khu nghỉ dưỡng theo chuẩn tài liệu đặc tả và CSDL
-              </p>
-            </div>
+            <h3 className="text-lg font-bold font-heading text-slate-900 flex items-center gap-2">
+              {editingService ? 'Chỉnh sửa Khách sạn' : 'Thêm Khách sạn Mới'}
+              {editingService && (
+                <span className="text-xs font-mono font-bold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-md">
+                  #{editingService.id}
+                </span>
+              )}
+            </h3>
           </div>
           <button
             type="button"
@@ -405,21 +400,6 @@ const ServiceModal = ({
               </button>
             </div>
           )}
-
-          {/* Context Banner */}
-          <div className="p-3.5 bg-sky-50/80 border border-sky-200/70 rounded-2xl flex items-start gap-3">
-            <Info size={18} className="text-sky-600 shrink-0 mt-0.5" />
-            <div className="text-xs text-sky-900 leading-relaxed">
-              <p>
-                <strong>Khái niệm Nghỉ dưỡng (Resort Concept) & Tiếp thị liên kết (Affiliate Model):</strong> Khách sạn tập trung vào tiện nghi thư giãn nghỉ dưỡng đỉnh cao (hồ bơi vô cực, bãi biển riêng, spa trị liệu, suối khoáng nóng, nhà hàng fine dining, xe đưa đón sân bay - hoàn toàn không có phòng tập gym) và chuyển hướng đặt phòng qua Agoda/Booking.com.
-              </p>
-              {selectedLocation && (
-                <p className="mt-1 font-semibold text-sky-700">
-                  Địa danh liên kết: {selectedLocation.name} ({selectedLocation.province})
-                </p>
-              )}
-            </div>
-          </div>
 
           {/* Group 1: Tên & Địa danh gốc */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -668,18 +648,13 @@ const ServiceModal = ({
             </div>
           </div>
 
-          {/* Group 8: Tiện nghi nghỉ dưỡng (KhachSan_TienNghi) */}
+          {/* Group 8: Tiện ích nghỉ dưỡng */}
           <div className="p-4 bg-amber-50/40 rounded-2xl border border-amber-200/80 space-y-3">
             <div className="flex items-center justify-between">
-              <div>
-                <label className="text-xs font-bold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <Sparkles size={14} className="text-amber-600" />
-                  <span>Tiện ích nghỉ dưỡng (KhachSan_TienNghi)</span>
-                </label>
-                <p className="text-[11px] text-amber-700 mt-0.5">
-                  Đặc tả CSDL: Quản lý danh mục tiện ích gắn kèm thứ tự hiển thị và ghi chú chi tiết (Concept nghỉ dưỡng - không gym)
-                </p>
-              </div>
+              <label className="text-xs font-bold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
+                <Sparkles size={14} className="text-amber-600" />
+                <span>Tiện ích nghỉ dưỡng</span>
+              </label>
               <span className="text-[11px] font-semibold text-amber-800">
                 Đã gán {Array.isArray(serviceForm.tienNghiList) ? serviceForm.tienNghiList.length : 0} tiện ích
               </span>
@@ -838,7 +813,7 @@ const ServiceModal = ({
                             type="text"
                             value={amenityNote}
                             onChange={(e) => handleUpdateAmenityNote(idx, e.target.value)}
-                            placeholder="Thêm ghi chú tiện ích (GhiChu)..."
+                            placeholder="Thêm ghi chú tiện ích..."
                             className="w-full px-2.5 py-1 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-500 placeholder-slate-400"
                           />
                           <button
@@ -864,10 +839,10 @@ const ServiceModal = ({
               <div>
                 <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
                   <ImageIcon size={14} className="text-sky-600" />
-                  <span>Hình ảnh khách sạn (MediaKhachSan)</span>
+                  <span>Hình ảnh khách sạn</span>
                 </label>
                 <p className="text-[11px] text-slate-500 mt-0.5">
-                  Ảnh đầu tiên sẽ dùng làm ảnh đại diện chính (ThuTu = 1)
+                  Ảnh đầu tiên sẽ dùng làm ảnh đại diện chính
                 </p>
               </div>
               <div className="flex items-center gap-2">

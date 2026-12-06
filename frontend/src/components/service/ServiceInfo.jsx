@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Compass,
   Sparkles,
@@ -16,6 +16,38 @@ const getActivityIcon = (iconName) => renderActivityIcon(iconName, 'w-4 h-4');
 const getAmenityIcon = (iconName) => renderAmenityIcon(iconName, 'w-4 h-4');
 
 const ServiceInfo = ({ data, isHotel, isAttraction }) => {
+  const [mapMode, setMapMode] = useState('place'); // 'place' | 'gps'
+
+  const hasCoords =
+    data.viDo !== undefined &&
+    data.viDo !== null &&
+    data.viDo !== '' &&
+    data.kinhDo !== undefined &&
+    data.kinhDo !== null &&
+    data.kinhDo !== '' &&
+    !isNaN(Number(data.viDo)) &&
+    !isNaN(Number(data.kinhDo));
+
+  const regionText = data.tinhThanh || data.tenDiaDiem || '';
+  const placeQuery = (() => {
+    const name = (data.ten || '').trim();
+    if (!name) return regionText;
+    if (regionText && !name.toLowerCase().includes(regionText.toLowerCase())) {
+      return `${name}, ${regionText}`;
+    }
+    return name;
+  })();
+
+  const embedMapSrc =
+    mapMode === 'place' && placeQuery
+      ? `https://maps.google.com/maps?q=${encodeURIComponent(placeQuery)}${hasCoords ? `&ll=${data.viDo},${data.kinhDo}` : ''}&hl=vi&z=16&output=embed`
+      : `https://maps.google.com/maps?q=${data.viDo},${data.kinhDo}&hl=vi&z=16&output=embed`;
+
+  const externalMapHref =
+    mapMode === 'place' && placeQuery
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(placeQuery)}`
+      : `https://www.google.com/maps?q=${data.viDo},${data.kinhDo}&hl=vi`;
+
   return (
     <>
       {/* Thong tin gioi thieu */}
@@ -146,32 +178,65 @@ const ServiceInfo = ({ data, isHotel, isAttraction }) => {
           </div>
         )}
 
-        {/* Bản đồ định vị GPS từ CSDL (Hiển thị cho cả Khách sạn và Điểm tham quan) */}
-        {data.viDo !== undefined && data.viDo !== null && data.kinhDo !== undefined && data.kinhDo !== null && (
+        {/* Bản đồ vị trí Google Maps (Hiển thị cho cả Khách sạn và Điểm tham quan) */}
+        {(hasCoords || placeQuery) && (
           <div className="mt-6 p-4 bg-slate-50/80 rounded-2xl border border-slate-200/90 shadow-2xs">
             <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
                 <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Vị trí định vị GPS trên bản đồ
+                  Vị trí trên bản đồ
                 </span>
-                <span className="font-mono text-[11px] text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
-                  {Number(data.viDo).toFixed(4)}°N, {Number(data.kinhDo).toFixed(4)}°E
-                </span>
+                {hasCoords && (
+                  <span className="font-mono text-[11px] text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
+                    {Number(data.viDo).toFixed(4)}°N, {Number(data.kinhDo).toFixed(4)}°E
+                  </span>
+                )}
               </div>
-              <a
-                href={`https://www.google.com/maps?q=${data.viDo},${data.kinhDo}+(${encodeURIComponent(data.ten)})&hl=vi`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-bold text-sky-600 hover:text-sky-700 flex items-center gap-1 hover:underline cursor-pointer"
-              >
-                <span>Mở Google Maps</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+
+              <div className="flex items-center gap-3 flex-wrap">
+                {hasCoords && placeQuery && (
+                  <div className="inline-flex items-center bg-white p-0.5 rounded-lg border border-slate-200 text-[11px] font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setMapMode('place')}
+                      className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                        mapMode === 'place'
+                          ? 'bg-sky-600 text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Theo địa điểm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMapMode('gps')}
+                      className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                        mapMode === 'gps'
+                          ? 'bg-sky-600 text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Theo tọa độ GPS
+                    </button>
+                  </div>
+                )}
+
+                <a
+                  href={externalMapHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-bold text-sky-600 hover:text-sky-700 flex items-center gap-1 hover:underline cursor-pointer"
+                >
+                  <span>Mở Google Maps</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
             </div>
             <div className="w-full h-56 sm:h-64 rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100">
               <iframe
-                src={`https://maps.google.com/maps?q=${data.viDo},${data.kinhDo}&hl=vi&z=15&output=embed`}
+                key={mapMode}
+                src={embedMapSrc}
                 width="100%"
                 height="100%"
                 style={{ border: 0 }}

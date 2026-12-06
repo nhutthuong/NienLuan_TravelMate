@@ -87,7 +87,8 @@ const Register = () => {
     if (res.accountLinked) {
       alert('Tài khoản đã được liên kết với Google. Từ nay vui lòng đăng nhập bằng Google.');
     }
-    navigate('/', { replace: true });
+    const isAdminAccount = res?.user?.vaiTro === 'Admin';
+    navigate(isAdminAccount ? '/admin' : '/', { replace: true });
   }, [navigate]);
 
   const handleGoogleError = useCallback((err) => {

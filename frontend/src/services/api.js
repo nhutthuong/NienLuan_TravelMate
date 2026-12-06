@@ -1,14 +1,14 @@
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const getAuthToken = () => {
-  return localStorage.getItem('token');
+  return sessionStorage.getItem('token');
 };
 
 const setAuthToken = (token) => {
   if (token) {
-    localStorage.setItem('token', token);
+    sessionStorage.setItem('token', token);
   } else {
-    localStorage.removeItem('token');
+    sessionStorage.removeItem('token');
   }
 };
 
@@ -124,6 +124,7 @@ export const api = {
   locations: {
     getAll: (params) => get('/locations', params),
     getById: (id) => get(`/locations/${id}`),
+    getWeather: (id) => get(`/locations/${id}/weather`),
     getCategories: () => get('/categories'),
     getAmenities: () => get('/amenities'),
     getActivities: () => get('/activities'),

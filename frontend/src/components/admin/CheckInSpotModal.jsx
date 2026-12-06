@@ -329,19 +329,14 @@ const CheckInSpotModal = ({
             <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600">
               <Navigation size={20} />
             </div>
-            <div>
-              <h3 className="text-lg font-bold font-heading text-slate-900 flex items-center gap-2">
-                {editingCheckIn ? 'Chỉnh sửa Điểm Check-in' : 'Thêm Điểm Check-in Mới'}
-                {editingCheckIn && (
-                  <span className="text-xs font-mono font-bold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-md">
-                    #{editingCheckIn.id}
-                  </span>
-                )}
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Quản lý điểm tham quan con trực thuộc địa danh theo chuẩn tài liệu đặc tả
-              </p>
-            </div>
+            <h3 className="text-lg font-bold font-heading text-slate-900 flex items-center gap-2">
+              {editingCheckIn ? 'Chỉnh sửa Điểm Check-in' : 'Thêm Điểm Check-in Mới'}
+              {editingCheckIn && (
+                <span className="text-xs font-mono font-bold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-md">
+                  #{editingCheckIn.id}
+                </span>
+              )}
+            </h3>
           </div>
           <button
             type="button"
@@ -371,21 +366,6 @@ const CheckInSpotModal = ({
               </button>
             </div>
           )}
-
-          {/* Context Banner */}
-          <div className="p-3.5 bg-sky-50/80 border border-sky-200/70 rounded-2xl flex items-start gap-3">
-            <Info size={18} className="text-sky-600 shrink-0 mt-0.5" />
-            <div className="text-xs text-sky-900 leading-relaxed">
-              <p>
-                <strong>Điểm tham quan con (DiemThamQuan):</strong> Trực thuộc một địa danh du lịch lớn, dùng để hiển thị chi tiết giá vé, khung giờ mở cửa, các hoạt động trải nghiệm và phục vụ gợi ý dịch vụ liên quan.
-              </p>
-              {selectedLocation && (
-                <p className="mt-1 font-semibold text-sky-700">
-                  Địa danh liên kết: {selectedLocation.name} ({selectedLocation.province})
-                </p>
-              )}
-            </div>
-          </div>
 
           {/* Group 1: Tên & Địa danh gốc */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -446,7 +426,7 @@ const CheckInSpotModal = ({
             <div>
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5 h-5">
                 <Sparkles size={13} className="text-amber-500 shrink-0" />
-                <span>Nét nổi bật (diemNoiBat)</span>
+                <span>Nét nổi bật</span>
               </label>
               <input
                 type="text"
@@ -460,7 +440,7 @@ const CheckInSpotModal = ({
             <div>
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5 h-5">
                 <Clock size={13} className="text-slate-400 shrink-0" />
-                <span>Giờ mở cửa (gioMoCua)</span>
+                <span>Giờ mở cửa</span>
               </label>
               <input
                 type="text"
@@ -477,7 +457,7 @@ const CheckInSpotModal = ({
             <div>
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5 h-5">
                 <Ticket size={13} className="text-emerald-500 shrink-0" />
-                <span>Giá vé tham quan (giaVe)</span>
+                <span>Giá vé tham quan</span>
               </label>
               <input
                 type="text"
@@ -491,7 +471,7 @@ const CheckInSpotModal = ({
             <div>
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5 h-5">
                 <MapPin size={13} className="text-sky-500 shrink-0" />
-                <span>Địa chỉ chi tiết (diaChi)</span>
+                <span>Địa chỉ chi tiết</span>
               </label>
               <input
                 type="text"
@@ -508,7 +488,7 @@ const CheckInSpotModal = ({
             <div>
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5 h-5">
                 <Navigation size={13} className="text-slate-400 shrink-0" />
-                <span>Vĩ độ (viDo)</span>
+                <span>Vĩ độ</span>
               </label>
               <input
                 type="number"
@@ -523,7 +503,7 @@ const CheckInSpotModal = ({
             <div>
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5 h-5">
                 <Compass size={13} className="text-slate-400 shrink-0" />
-                <span>Kinh độ (kinhDo)</span>
+                <span>Kinh độ</span>
               </label>
               <input
                 type="number"
@@ -539,7 +519,7 @@ const CheckInSpotModal = ({
           {/* Group 5: Mô tả chi tiết & trải nghiệm */}
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-              Mô tả chi tiết & trải nghiệm (moTa)
+              Mô tả chi tiết & trải nghiệm
             </label>
             <textarea
               rows="3"
@@ -555,7 +535,7 @@ const CheckInSpotModal = ({
             <div className="flex items-center justify-between mb-2">
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
                 <ImageIcon size={14} className="text-sky-600" />
-                <span>Bộ sưu tập hình ảnh &amp; Media (MediaDiemThamQuan) <span className="text-rose-500">*</span></span>
+                <span>Bộ sưu tập hình ảnh <span className="text-rose-500">*</span></span>
               </label>
               <span className="text-xs text-slate-500">
                 Đã có: <strong className="text-sky-600 font-semibold">{mediaList.length}</strong> hình ảnh
@@ -709,7 +689,7 @@ const CheckInSpotModal = ({
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1">
                 <Compass size={14} className="text-sky-600" />
-                <span>Loại hình du lịch phù hợp (DiemThamQuan_LoaiHinh)</span>
+                <span>Loại hình du lịch phù hợp</span>
               </label>
               <span className="text-xs text-slate-500">
                 Đã chọn: <strong className="text-sky-600 font-semibold">{checkInForm.maLoaiHinhList?.length || 0}</strong> loại hình
@@ -736,21 +716,17 @@ const CheckInSpotModal = ({
             </div>
           </div>
 
-          {/* Group 8: Hoạt động trải nghiệm (DiemThamQuan_HoatDong & HoatDong) */}
+          {/* Group 8: Hoạt động trải nghiệm */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
                 <Activity size={14} className="text-amber-600" />
-                <span>Hoạt động trải nghiệm (DiemThamQuan_HoatDong)</span>
+                <span>Hoạt động trải nghiệm</span>
               </label>
               <span className="text-xs text-slate-500">
                 Đã gán: <strong className="text-amber-600 font-semibold">{checkInForm.hoatDongList?.length || 0}</strong> trải nghiệm
               </span>
             </div>
-
-            <p className="text-[11px] text-slate-400 leading-relaxed">
-              Theo thiết kế CSDL, mỗi điểm check-in có thể gắn nhiều hoạt động trải nghiệm kèm theo <strong>Ghi chú (GhiChu)</strong> như khung giờ đẹp, lưu ý trang phục hay giá vé. Bạn có thể chọn nhanh từ danh mục mẫu hoặc tự tạo trải nghiệm riêng.
-            </p>
 
             {/* Gợi ý chọn nhanh từ danh mục có sẵn */}
             <div>
@@ -899,7 +875,7 @@ const CheckInSpotModal = ({
                             type="text"
                             value={activityNote}
                             onChange={(e) => handleUpdateActivityNote(idx, e.target.value)}
-                            placeholder="Thêm ghi chú trải nghiệm (GhiChu)..."
+                            placeholder="Thêm ghi chú trải nghiệm..."
                             className="w-full px-2.5 py-1 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-500 placeholder-slate-400"
                           />
                           <button

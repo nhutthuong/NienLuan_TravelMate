@@ -4,12 +4,12 @@ import api from '../services/api';
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  const [token, setToken] = useState(() => localStorage.getItem('token') || null);
+  const [token, setToken] = useState(() => sessionStorage.getItem('token') || null);
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('token')));
+  const [loading, setLoading] = useState(() => Boolean(sessionStorage.getItem('token')));
 
   const logout = useCallback(() => {
-    localStorage.removeItem('token');
+    sessionStorage.removeItem('token');
     setToken(null);
     setUser(null);
     if (window.google?.accounts?.id?.disableAutoSelect) {
@@ -18,7 +18,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const loadUserProfile = useCallback(async () => {
-    const savedToken = localStorage.getItem('token');
+    const savedToken = sessionStorage.getItem('token');
     if (!savedToken) {
       return;
     }
@@ -47,29 +47,12 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     loadUserProfile();
-
-    const handleStorageChange = (e) => {
-      if (e.key === 'token') {
-        const newToken = e.newValue;
-        setToken(newToken);
-        if (newToken) {
-          loadUserProfile();
-        } else {
-          setUser(null);
-        }
-      }
-    };
-
-    window.addEventListener('storage', handleStorageChange);
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-    };
   }, [loadUserProfile]);
 
   const login = async (email, matKhau) => {
     const res = await api.auth.login(email, matKhau);
     const { token: receivedToken, user: receivedUser } = res;
-    localStorage.setItem('token', receivedToken);
+    sessionStorage.setItem('token', receivedToken);
     setToken(receivedToken);
     setUser(receivedUser);
     return res;
@@ -78,7 +61,7 @@ export const AuthProvider = ({ children }) => {
   const register = async ({ hoTen, email, matKhau, maLoaiHinhList = [] }) => {
     const res = await api.auth.register({ hoTen, email, matKhau, maLoaiHinhList });
     const { token: receivedToken, user: receivedUser } = res;
-    localStorage.setItem('token', receivedToken);
+    sessionStorage.setItem('token', receivedToken);
     setToken(receivedToken);
     setUser(receivedUser);
     return res;
@@ -87,7 +70,7 @@ export const AuthProvider = ({ children }) => {
   const loginWithGoogle = async (credential) => {
     const res = await api.auth.google(credential);
     const { token: receivedToken, user: receivedUser } = res;
-    localStorage.setItem('token', receivedToken);
+    sessionStorage.setItem('token', receivedToken);
     setToken(receivedToken);
     setUser(receivedUser);
     return res;

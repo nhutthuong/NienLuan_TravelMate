@@ -1,6 +1,7 @@
 const locationModel = require('../models/locationModel');
 const attractionModel = require('../models/attractionModel');
 const hotelModel = require('../models/hotelModel');
+const weatherService = require('../services/weatherService');
 
 const getLocations = async (req, res) => {
   try {
@@ -48,6 +49,32 @@ const getLocationDetail = async (req, res) => {
   }
 };
 
+const getLocationWeather = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const location = await locationModel.getById(id);
+    if (!location) {
+      return res.status(404).json({ message: 'Khong tim thay dia diem' });
+    }
+
+    if (location.viDo === null || location.viDo === undefined || location.kinhDo === null || location.kinhDo === undefined) {
+      return res.status(400).json({ message: 'Dia diem chua co toa do GPS de tra cuu thoi tiet' });
+    }
+
+    const weather = await weatherService.getWeatherByCoords(location.viDo, location.kinhDo);
+    return res.status(200).json({
+      maDiaDiem: location.maDiaDiem,
+      ten: location.ten,
+      tinhThanh: location.tinhThanh,
+      viDo: location.viDo,
+      kinhDo: location.kinhDo,
+      ...weather,
+    });
+  } catch (err) {
+    return res.status(503).json({ message: `Khong the tai du lieu thoi tiet: ${err.message}` });
+  }
+};
+
 const getCategories = async (req, res) => {
   try {
     const categories = await locationModel.getAllCategories();
@@ -78,6 +105,7 @@ const getActivities = async (req, res) => {
 module.exports = {
   getLocations,
   getLocationDetail,
+  getLocationWeather,
   getCategories,
   getAmenities,
   getActivities,

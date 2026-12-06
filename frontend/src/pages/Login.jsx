@@ -53,7 +53,7 @@ const Login = () => {
     setIsLoading(true);
 
     try {
-      await login(formData.email.trim(), formData.password);
+      const res = await login(formData.email.trim(), formData.password);
 
       if (formData.rememberMe) {
         localStorage.setItem('remember_email', formData.email.trim());
@@ -61,7 +61,8 @@ const Login = () => {
         localStorage.removeItem('remember_email');
       }
 
-      navigate(from, { replace: true });
+      const isAdminAccount = res?.user?.vaiTro === 'Admin';
+      navigate(isAdminAccount ? '/admin' : from, { replace: true });
     } catch (err) {
       setErrorMsg(err.message || 'Email hoặc mật khẩu không chính xác');
     } finally {
@@ -73,7 +74,8 @@ const Login = () => {
     if (res.accountLinked) {
       alert('Tài khoản đã được liên kết với Google. Từ nay vui lòng đăng nhập bằng Google.');
     }
-    navigate(from, { replace: true });
+    const isAdminAccount = res?.user?.vaiTro === 'Admin';
+    navigate(isAdminAccount ? '/admin' : from, { replace: true });
   }, [navigate, from]);
 
   const handleGoogleError = useCallback((err) => {

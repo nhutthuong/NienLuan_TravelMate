@@ -294,8 +294,8 @@ const ServicesTab = ({
                     </td>
 
                     {/* Khách sạn & Đánh giá */}
-                    <td className="py-3 px-2.5 sm:px-3">
-                      <div className="flex items-center gap-2.5">
+                    <td className="py-3 px-2.5 sm:px-3 max-w-[300px] xl:max-w-[360px]">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-11 h-11 min-w-[44px] min-h-[44px] max-w-[44px] max-h-[44px] rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shadow-xs shrink-0">
                           <img
                             src={service.image || '/images/vinh_ha_long.jpg'}
@@ -307,23 +307,23 @@ const ServicesTab = ({
                             className="w-full h-full object-cover"
                           />
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <span className="font-bold text-slate-900 text-sm block truncate max-w-[200px] xl:max-w-[260px]" title={service.name}>
+                        <div className="min-w-0 flex-1 overflow-hidden">
+                          <span className="font-bold text-slate-900 text-sm block truncate max-w-[220px] xl:max-w-[280px]" title={service.name}>
                             {service.name}
                           </span>
-                          <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                          <div className="flex items-center gap-1.5 mt-0.5 min-w-0 max-w-[220px] xl:max-w-[280px]">
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/80 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap leading-none">
                               <Star size={10} className="fill-amber-400 text-amber-500 shrink-0" />
                               <span className="whitespace-nowrap">{service.soSao || service.rating || 5.0} sao</span>
                             </span>
                             {service.diemNoiBat && (
-                              <span className="text-[11px] text-slate-400 truncate min-w-0 flex-1 hidden sm:inline" title={service.diemNoiBat}>
+                              <span className="text-[11px] text-slate-400 truncate min-w-0 flex-1 hidden sm:block" title={service.diemNoiBat}>
                                 - {service.diemNoiBat}
                               </span>
                             )}
                           </div>
                           {service.diaChi && (
-                            <span className="text-[11px] text-slate-400 block truncate max-w-[220px] xl:max-w-[260px] mt-0.5" title={service.diaChi}>
+                            <span className="text-[11px] text-slate-400 block truncate max-w-[220px] xl:max-w-[280px] mt-0.5" title={service.diaChi}>
                               {service.diaChi}
                             </span>
                           )}
