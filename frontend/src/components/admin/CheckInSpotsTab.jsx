@@ -1,3 +1,4 @@
+// Tab quản lý danh sách điểm check-in & tham quan kèm tìm kiếm, lọc địa danh gốc và phân trang
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Search,
@@ -18,6 +19,7 @@ import {
   Filter,
 } from 'lucide-react';
 
+// Tạo danh sách số trang hiển thị kèm dấu rút gọn '...' khi tổng số trang lớn hơn 7
 const getPageNumbers = (current, total) => {
   if (total <= 7) {
     return Array.from({ length: total }, (_, i) => i + 1);
@@ -40,15 +42,16 @@ const CheckInSpotsTab = ({
   onOpenEdit,
   onDelete,
 }) => {
+  // Trạng thái phân trang và bộ lọc địa danh gốc đang chọn
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(8);
   const [selectedLocation, setSelectedLocation] = useState('all');
 
-  // Danh sách các tùy chọn địa danh gốc
+  // Tổng hợp danh sách tùy chọn địa danh gốc và sắp xếp theo bảng chữ cái tiếng Việt
   const locationOptions = useMemo(() => {
     const map = new Map();
 
-    // 1. Thêm từ danh sách địa danh gốc nếu có
+    // 1. Lấy trước từ danh sách địa danh gốc nếu có
     if (Array.isArray(destinations) && destinations.length > 0) {
       destinations.forEach((d) => {
         const dId = String(d.id || d.maDiaDiem || '');
@@ -59,7 +62,7 @@ const CheckInSpotsTab = ({
       });
     }
 
-    // 2. Quét thêm từ checkInSpots phòng trường hợp có điểm check-in thuộc địa danh chưa có trong destinations
+    // 2. Bổ sung thêm từ danh sách checkInSpots phòng trường hợp địa danh chưa nằm trong destinations
     checkInSpots.forEach((s) => {
       const locId = String(s.locationId || '');
       const locName = s.locationName || locId;
@@ -71,7 +74,7 @@ const CheckInSpotsTab = ({
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   }, [destinations, checkInSpots]);
 
-  // Đếm số lượng điểm check-in theo từng địa danh
+  // Đếm số lượng điểm check-in theo cả mã địa danh lẫn tên địa danh để hiển thị trong dropdown lọc
   const locationCounts = useMemo(() => {
     const counts = {};
     checkInSpots.forEach((s) => {
@@ -83,7 +86,7 @@ const CheckInSpotsTab = ({
     return counts;
   }, [checkInSpots]);
 
-  // Lọc dữ liệu theo địa danh gốc đã chọn
+  // Lọc danh sách điểm check-in theo địa danh gốc đang chọn (khớp theo ID hoặc tên)
   const filteredSpots = useMemo(() => {
     if (selectedLocation === 'all') return checkInSpots;
     return checkInSpots.filter((spot) => {
@@ -94,11 +97,12 @@ const CheckInSpotsTab = ({
     });
   }, [checkInSpots, selectedLocation, locationOptions]);
 
-  // Tự động quay về trang 1 khi người dùng gõ từ khóa tìm kiếm hoặc đổi địa danh
+  // Tự động quay về trang 1 khi thay đổi từ khóa tìm kiếm hoặc địa danh lọc
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, selectedLocation]);
 
+  // Tính toán chỉ số phân trang và cắt lát dữ liệu cho trang hiện tại
   const totalItems = filteredSpots.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
   const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
@@ -107,13 +111,14 @@ const CheckInSpotsTab = ({
   const endIndex = Math.min(startIndex + itemsPerPage, totalItems);
   const currentSpots = filteredSpots.slice(startIndex, endIndex);
 
+  // Lấy tên hiển thị của địa danh đang được lọc để đưa lên thanh thông báo
   const activeLocationName = selectedLocation !== 'all'
     ? (locationOptions.find((o) => o.id === selectedLocation)?.name || selectedLocation)
     : '';
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col">
-      {/* Header Bar */}
+      {/* Thanh công cụ tìm kiếm, lọc theo địa danh gốc và nút thêm điểm check-in */}
       <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
         {/* Nhóm tìm kiếm và bộ lọc theo địa danh */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 max-w-2xl">
@@ -164,7 +169,7 @@ const CheckInSpotsTab = ({
           </div>
         </div>
 
-        {/* Nút thêm điểm check-in */}
+        {/* Nút mở modal thêm mới (truyền sẵn địa danh đang lọc nếu có) */}
         <button
           onClick={() => onOpenAdd(selectedLocation !== 'all' ? selectedLocation : undefined)}
           className="bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer whitespace-nowrap shrink-0"
@@ -200,7 +205,7 @@ const CheckInSpotsTab = ({
         </div>
       )}
 
-      {/* Table - Gọn gàng, vừa khít khung hình không xuất hiện thanh trượt ngang */}
+      {/* Bảng danh sách điểm check-in */}
       <div className="w-full overflow-x-auto">
         <table className="w-full text-left text-sm text-slate-600">
           <thead className="bg-slate-50/80 border-b border-slate-100 text-xs font-bold text-slate-500 uppercase tracking-wider">
@@ -236,7 +241,7 @@ const CheckInSpotsTab = ({
             ) : (
               currentSpots.map((spot) => (
                 <tr key={spot.id} className="hover:bg-slate-50/70 transition-colors">
-                  {/* Mã ID & Nhóm badge */}
+                  {/* Mã điểm check-in và nhãn phân nhóm */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
                     <div className="flex flex-col gap-1 items-start">
                       <span className="font-mono text-xs font-bold text-slate-700">
@@ -249,7 +254,7 @@ const CheckInSpotsTab = ({
                     </div>
                   </td>
 
-                  {/* Điểm Check-in & Hình ảnh */}
+                  {/* Ảnh đại diện, tên, địa chỉ, tọa độ GPS và danh sách trải nghiệm nổi bật */}
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-12 min-w-[48px] min-h-[48px] max-w-[48px] max-h-[48px] rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shadow-xs shrink-0">
@@ -277,7 +282,7 @@ const CheckInSpotsTab = ({
                             GPS: {Number(spot.viDo).toFixed(4)}°, {Number(spot.kinhDo).toFixed(4)}°
                           </span>
                         )}
-                        {/* Hiển thị hoạt động trải nghiệm */}
+                        {/* Hiển thị tối đa 2 hoạt động trải nghiệm và số lượng còn lại nếu có */}
                         {Array.isArray(spot.hoatDongList) && spot.hoatDongList.length > 0 && (
                           <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/80 px-1.5 py-0.5 rounded-md">
@@ -308,7 +313,7 @@ const CheckInSpotsTab = ({
                     </div>
                   </td>
 
-                  {/* Thuộc địa danh gốc */}
+                  {/* Địa danh gốc (bấm trực tiếp để lọc nhanh theo địa danh này) */}
                   <td className="py-3.5 px-4 font-semibold text-slate-700 whitespace-nowrap">
                     {spot.locationName ? (
                       <button
@@ -325,7 +330,7 @@ const CheckInSpotsTab = ({
                     )}
                   </td>
 
-                  {/* Vé tham quan */}
+                  {/* Giá vé tham quan */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/70 text-xs font-medium">
                       <Ticket size={12} className="text-emerald-600 shrink-0" />
@@ -333,7 +338,7 @@ const CheckInSpotsTab = ({
                     </span>
                   </td>
 
-                  {/* Khung giờ đẹp */}
+                  {/* Khung giờ tham quan lý tưởng */}
                   <td className="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">
                     <span className="inline-flex items-center gap-1.5">
                       <Clock size={13} className="text-slate-400 shrink-0" />
@@ -341,7 +346,7 @@ const CheckInSpotsTab = ({
                     </span>
                   </td>
 
-                  {/* Thao tác */}
+                  {/* Nhóm nút thao tác chỉnh sửa và xóa */}
                   <td className="py-3.5 px-4 text-right whitespace-nowrap">
                     <div className="flex items-center justify-end gap-1.5">
                       <button
@@ -369,9 +374,9 @@ const CheckInSpotsTab = ({
         </table>
       </div>
 
-      {/* Footer / Phân trang hỗ trợ bởi Tailwind CSS */}
+      {/* Thanh chân bảng: hiển thị khoảng bản ghi, chọn số mục mỗi trang và điều hướng trang */}
       <div className="p-4 sm:p-5 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-4 mt-auto">
-        {/* Thông tin số lượng hiển thị & Chọn số phần tử trên 1 trang */}
+        {/* Thông tin số lượng đang hiển thị và tùy chọn số dòng trên mỗi trang */}
         <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs text-slate-500">
           <div>
             Hiển thị{' '}
@@ -406,7 +411,7 @@ const CheckInSpotsTab = ({
           </div>
         </div>
 
-        {/* Các nút chuyển trang (Trang trước, 1, 2, 3..., Trang sau) */}
+        {/* Các nút chuyển trang (Trang đầu, Trang trước, số trang, Trang sau, Trang cuối) */}
         {totalPages > 1 && (
           <div className="flex items-center gap-1">
             {/* Về trang đầu */}

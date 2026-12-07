@@ -9,6 +9,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 
+// Khu vực đánh giá khách hàng: biểu mẫu gửi nhận xét mới, danh sách đánh giá, sửa trực tiếp và xác nhận xóa
 const ServiceReviews = ({
   reviewsList = [],
   averageRating,
@@ -29,7 +30,7 @@ const ServiceReviews = ({
   onNavigateLogin,
   formatDate,
 }) => {
-  // Inline edit state for reviews in list
+  // Các state phục vụ chế độ chỉnh sửa trực tiếp ngay trên từng thẻ đánh giá
   const [inlineEditingId, setInlineEditingId] = useState(null);
   const [inlineRating, setInlineRating] = useState(5);
   const [inlineHoverRating, setInlineHoverRating] = useState(0);
@@ -37,11 +38,11 @@ const ServiceReviews = ({
   const [inlineSubmitting, setInlineSubmitting] = useState(false);
   const [inlineError, setInlineError] = useState('');
 
-  // Delete modal state
+  // Các state điều khiển hộp thoại xác nhận xóa đánh giá
   const [itemToDelete, setItemToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Start inline edit for a review card
+  // Mở chế độ chỉnh sửa trực tiếp và nạp sẵn số sao cùng nội dung cũ của đánh giá
   const handleStartInlineEdit = (review) => {
     setInlineEditingId(review.maDanhGia);
     setInlineRating(Math.round(review.danhGia) || 5);
@@ -50,13 +51,13 @@ const ServiceReviews = ({
     setInlineError('');
   };
 
-  // Cancel inline edit
+  // Hủy chỉnh sửa trực tiếp và xóa thông báo lỗi tạm thời
   const handleCancelInlineEdit = () => {
     setInlineEditingId(null);
     setInlineError('');
   };
 
-  // Save inline edit
+  // Kiểm tra dữ liệu và lưu lại thay đổi cho đánh giá đang chỉnh sửa trực tiếp
   const handleSaveInlineEdit = async (review) => {
     if (!inlineComment.trim()) {
       setInlineError('Vui lòng nhập nội dung nhận xét của bạn.');
@@ -76,7 +77,7 @@ const ServiceReviews = ({
     }
   };
 
-  // Confirm delete review
+  // Gọi callback xóa đánh giá sau khi người dùng xác nhận trong hộp thoại
   const handleConfirmDelete = async () => {
     if (!itemToDelete || !onReviewDelete) return;
     try {
@@ -93,7 +94,7 @@ const ServiceReviews = ({
 
   return (
     <section className="bg-white p-7 rounded-3xl border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
-      {/* Header section */}
+      {/* Phần tiêu đề khu vực đánh giá và huy hiệu điểm trung bình */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
           <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
@@ -112,7 +113,7 @@ const ServiceReviews = ({
         </div>
       </div>
 
-      {/* Global success / error message */}
+      {/* Thông báo thành công hoặc lỗi chung từ các thao tác đánh giá */}
       {reviewSuccessMsg && (
         <div className="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-sm flex items-center gap-2">
           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -126,7 +127,7 @@ const ServiceReviews = ({
         </div>
       )}
 
-      {/* Form gui danh gia / binh luan moi: Luon san sang de gui binh luan moi */}
+      {/* Biểu mẫu gửi đánh giá mới: luôn sẵn sàng cho thành viên đã đăng nhập */}
       <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200/80 mb-8">
         <h3 className="font-bold text-gray-900 text-base mb-2">
           Chia sẻ trải nghiệm của bạn
@@ -134,6 +135,7 @@ const ServiceReviews = ({
 
         {isAuthenticated ? (
           <form onSubmit={onReviewSubmit} className="space-y-4">
+            {/* Bộ chọn số sao đánh giá có hiệu ứng xem trước khi di chuột */}
             <div>
               <label className="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">
                 Số sao đánh giá
@@ -163,6 +165,7 @@ const ServiceReviews = ({
               </div>
             </div>
 
+            {/* Ô nhập nội dung nhận xét của khách hàng */}
             <div>
               <label className="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">
                 Nội dung nhận xét
@@ -176,6 +179,7 @@ const ServiceReviews = ({
               />
             </div>
 
+            {/* Nút gửi đánh giá mới */}
             <div className="flex justify-end">
               <button
                 type="submit"
@@ -188,6 +192,7 @@ const ServiceReviews = ({
             </div>
           </form>
         ) : (
+          /* Khối gợi ý đăng nhập khi người dùng chưa xác thực tài khoản */
           <div className="p-4 bg-white rounded-xl border border-slate-200 text-center">
             <p className="text-gray-600 text-sm mb-3">
               Bạn cần đăng nhập tài khoản thành viên để viết nhận xét và chấm điểm cho dịch vụ này.
@@ -202,7 +207,7 @@ const ServiceReviews = ({
         )}
       </div>
 
-      {/* Danh sach tat ca danh gia */}
+      {/* Danh sách toàn bộ đánh giá của dịch vụ */}
       <div className="space-y-4">
         {reviewsList.length === 0 ? (
           <div className="text-center py-8 text-gray-400 text-sm">
@@ -210,7 +215,9 @@ const ServiceReviews = ({
           </div>
         ) : (
           reviewsList.map((review) => {
+            // Xác định đánh giá này có thuộc về người dùng đang đăng nhập hay không
             const isMyReview = currentUser && review.maNguoiDung === currentUser.maNguoiDung;
+            // Kiểm tra thẻ đánh giá này có đang mở biểu mẫu chỉnh sửa trực tiếp hay không
             const isInlineEditing = inlineEditingId === review.maDanhGia;
 
             return (
@@ -222,7 +229,7 @@ const ServiceReviews = ({
                     : 'bg-slate-50 border-slate-100'
                 }`}
               >
-                {/* Header card danh gia */}
+                {/* Phần đầu thẻ đánh giá: ảnh đại diện, tên người dùng, thời gian, số sao và nút thao tác */}
                 <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
                   <div className="flex items-center gap-3">
                     {review.avatarUrl ? (
@@ -254,7 +261,7 @@ const ServiceReviews = ({
                   </div>
 
                   <div className="flex items-center gap-3">
-                    {/* Hien thi sao neu khong phai dang chinh sua inline */}
+                    {/* Hiển thị số sao đã chấm khi không ở chế độ chỉnh sửa trực tiếp */}
                     {!isInlineEditing && (
                       <div className="flex text-amber-400">
                         {[1, 2, 3, 4, 5].map((star) => (
@@ -270,7 +277,7 @@ const ServiceReviews = ({
                       </div>
                     )}
 
-                    {/* Cac thao tac cho danh gia cua chinh user */}
+                    {/* Các nút sửa và xóa chỉ hiển thị cho chính chủ sở hữu đánh giá */}
                     {isMyReview && !isInlineEditing && (
                       <div className="flex items-center gap-1.5 ml-2 border-l border-slate-200 pl-3">
                         <button
@@ -296,7 +303,7 @@ const ServiceReviews = ({
                   </div>
                 </div>
 
-                {/* Noi dung danh gia hoac form inline edit */}
+                {/* Hiển thị biểu mẫu chỉnh sửa trực tiếp hoặc nội dung nhận xét gốc */}
                 {isInlineEditing ? (
                   <div className="mt-3 pt-3 border-t border-sky-200/80 space-y-3">
                     {inlineError && (
@@ -374,7 +381,7 @@ const ServiceReviews = ({
         )}
       </div>
 
-      {/* Modal xac nhan xoa danh gia */}
+      {/* Hộp thoại xác nhận trước khi xóa vĩnh viễn đánh giá */}
       {itemToDelete && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl border border-slate-100 animate-in fade-in zoom-in duration-150">
@@ -389,6 +396,7 @@ const ServiceReviews = ({
               Bạn có chắc chắn muốn xóa nhận xét và điểm đánh giá này? Thao tác này không thể hoàn tác và điểm trung bình của dịch vụ sẽ được tính toán lại.
             </p>
 
+            {/* Bản xem trước nhanh số sao và nội dung đánh giá sắp bị xóa */}
             <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 mb-6">
               <div className="flex items-center gap-1 text-amber-400 mb-1.5">
                 {[1, 2, 3, 4, 5].map((star) => (
@@ -410,6 +418,7 @@ const ServiceReviews = ({
               </p>
             </div>
 
+            {/* Cụm nút hủy bỏ hoặc xác nhận xóa đánh giá */}
             <div className="flex gap-3 justify-center">
               <button
                 type="button"

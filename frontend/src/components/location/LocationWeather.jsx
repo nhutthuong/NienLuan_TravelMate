@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 
+// Ánh xạ mã biểu tượng thời tiết trả về từ API sang component icon tương ứng
 const renderWeatherIcon = (iconKey, className = 'w-6 h-6') => {
   switch (iconKey) {
     case 'sun':
@@ -37,6 +38,7 @@ const renderWeatherIcon = (iconKey, className = 'w-6 h-6') => {
   }
 };
 
+// Định dạng chuỗi ngày dự báo (YYYY-MM-DD) thành nhãn thân thiện như "Hôm nay" hoặc "Th 2, 15/06"
 const formatForecastDay = (dateStr, index) => {
   if (index === 0) return 'Hôm nay';
   if (!dateStr) return '';
@@ -49,11 +51,13 @@ const formatForecastDay = (dateStr, index) => {
   return `${dayName}, ${dd}/${mm}`;
 };
 
+// Khu vực hiển thị thời tiết thực tế, gợi ý du lịch theo thời tiết và dự báo 5 ngày tới
 const LocationWeather = ({ location }) => {
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
+  // Kiểm tra địa danh có tọa độ địa lý để gọi API thời tiết hay không
   const hasCoords =
     location &&
     location.viDo !== null &&
@@ -61,6 +65,7 @@ const LocationWeather = ({ location }) => {
     location.kinhDo !== null &&
     location.kinhDo !== undefined;
 
+  // Gọi API lấy dữ liệu thời tiết hiện tại và dự báo 5 ngày của địa danh
   const fetchWeather = useCallback(async () => {
     if (!location?.maDiaDiem || !hasCoords) {
       setLoading(false);
@@ -79,12 +84,15 @@ const LocationWeather = ({ location }) => {
     }
   }, [location?.maDiaDiem, hasCoords]);
 
+  // Tự động tải dữ liệu thời tiết khi địa danh hoặc tọa độ thay đổi
   useEffect(() => {
     fetchWeather();
   }, [fetchWeather]);
 
+  // Ẩn khung thời tiết nếu địa danh không có tọa độ
   if (!hasCoords) return null;
 
+  // Trạng thái đang tải: hiển thị khung xương (skeleton)
   if (loading) {
     return (
       <section className="bg-white rounded-3xl border border-slate-100 p-6 sm:p-7 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
@@ -102,6 +110,7 @@ const LocationWeather = ({ location }) => {
     );
   }
 
+  // Trạng thái lỗi hoặc không có dữ liệu thời tiết: hiển thị thông báo và nút thử lại
   if (error || !weather?.current) {
     return (
       <section className="bg-white rounded-3xl border border-slate-100 p-5 sm:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-wrap items-center justify-between gap-3">
@@ -134,7 +143,7 @@ const LocationWeather = ({ location }) => {
 
   return (
     <section className="bg-white rounded-3xl border border-slate-100 p-6 sm:p-7 shadow-[0_4px_20px_rgba(0,0,0,0.03)] space-y-5">
-      {/* Header */}
+      {/* Tiêu đề khu vực thời tiết, huy hiệu trạng thái thực tế và nút làm mới */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl sm:text-2xl font-bold text-gray-900 flex items-center gap-2.5">
           <span className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center shrink-0">
@@ -158,7 +167,7 @@ const LocationWeather = ({ location }) => {
         </div>
       </div>
 
-      {/* Current Weather Summary Card */}
+      {/* Thẻ tóm tắt điều kiện thời tiết hiện tại */}
       <div className="rounded-2xl bg-gradient-to-br from-sky-50 via-white to-cyan-50/70 border border-sky-100/90 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-2xl bg-white border border-sky-100 shadow-sm flex items-center justify-center shrink-0">
@@ -179,7 +188,7 @@ const LocationWeather = ({ location }) => {
           </div>
         </div>
 
-        {/* Metrics */}
+        {/* Ba chỉ số phụ: nhiệt độ cảm giác, độ ẩm không khí và tốc độ gió */}
         <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
           <div className="bg-white/90 rounded-xl border border-slate-100 px-3 py-2.5 text-center shadow-2xs">
             <div className="flex items-center justify-center gap-1 text-[11px] font-medium text-slate-500">
@@ -211,7 +220,7 @@ const LocationWeather = ({ location }) => {
         </div>
       </div>
 
-      {/* Smart Travel Advice */}
+      {/* Lời khuyên du lịch thông minh dựa trên điều kiện thời tiết hiện tại */}
       {current.advice && (
         <div className="rounded-2xl bg-sky-50/60 border border-sky-100 px-4 py-3 flex items-start gap-3">
           <Compass className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
@@ -222,7 +231,7 @@ const LocationWeather = ({ location }) => {
         </div>
       )}
 
-      {/* 5-Day Forecast */}
+      {/* Lưới dự báo thời tiết cho 5 ngày tiếp theo */}
       {daily.length > 0 && (
         <div>
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2.5">

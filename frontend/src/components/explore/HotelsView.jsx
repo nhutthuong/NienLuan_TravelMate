@@ -20,15 +20,18 @@ import StarRatingFilter from '../filters/StarRatingFilter';
 import AmenitiesFilter from '../filters/AmenitiesFilter';
 import PreferenceToggle from '../filters/PreferenceToggle';
 import HotelCard from './HotelCard';
-import useHotelCompare from '../../hooks/useHotelCompare';
+import { useHotelCompare } from '../../context/HotelCompareContext';
 
+// Định dạng số nguyên theo chuẩn phân tách hàng nghìn của Việt Nam
 const formatNumberVN = (num) => {
   if (num === null || num === undefined || isNaN(num)) return '0';
   return new Intl.NumberFormat('vi-VN').format(num);
 };
 
-const MAX_PRICE_DEFAULT = 25000000; // 25.000.000 VND
+// Mức giá trần mặc định của thanh lọc khoảng giá (25.000.000 VND)
+const MAX_PRICE_DEFAULT = 25000000;
 
+// Bảng ánh xạ mặc định từ mã loại hình du lịch sang tên tiếng Việt để đối chiếu sở thích
 const DEFAULT_CATEGORY_MAP = {
   LH0001: 'Thiên nhiên',
   LH0002: 'Văn hóa',
@@ -43,6 +46,7 @@ const DEFAULT_CATEGORY_MAP = {
   LH0011: 'Sinh thái',
 };
 
+// Thành phần hiển thị danh sách khách sạn/resort kèm thanh bộ lọc dọc, tìm kiếm, sắp xếp và so sánh
 const HotelsView = ({
   hotels = [],
   categories = [],
@@ -53,10 +57,12 @@ const HotelsView = ({
   const { user, isAuthenticated } = useAuth();
   const { isCompared, toggleCompare } = useHotelCompare();
 
+  // Lấy danh sách sở thích đã lưu của người dùng hiện tại
   const userPreferences = useMemo(() => {
     return Array.isArray(user?.soThich) ? user.soThich : [];
   }, [user]);
 
+  // Chuyển đổi mã hoặc tên sở thích về tên loại hình hiển thị chuẩn
   const getCategoryDisplayName = useCallback(
     (pref) => {
       if (!pref) return '';
@@ -75,7 +81,7 @@ const HotelsView = ({
     [categories]
   );
 
-  // Compute matched preferences dynamically based on live userPreferences and categories
+  // Tính toán danh sách sở thích trùng khớp của một khách sạn dựa trên sở thích người dùng và loại hình
   const getHotelMatchedPreferences = useCallback(
     (hotel) => {
       if (!isAuthenticated || !userPreferences || userPreferences.length === 0) {
@@ -90,7 +96,7 @@ const HotelsView = ({
 
       const matched = [];
 
-      // 1. Direct match against hotel.loaiHinh
+      // 1. Đối chiếu trực tiếp với danh sách loại hình gắn trên khách sạn
       hNames.forEach((name) => {
         const nameStr = String(name).trim().toLowerCase();
         const isMatched = userPreferences.some((p) => {
@@ -107,7 +113,7 @@ const HotelsView = ({
 
       if (matched.length > 0) return matched;
 
-      // 2. Fallback to backend matched list
+      // 2. Dự phòng: dùng danh sách loại hình khớp sẵn do backend trả về
       const backendMatched =
         Array.isArray(hotel.matchedLoaiHinh) && hotel.matchedLoaiHinh.length > 0
           ? hotel.matchedLoaiHinh
@@ -119,25 +125,27 @@ const HotelsView = ({
     [isAuthenticated, userPreferences, getCategoryDisplayName]
   );
 
-  // Determine dynamic max price based on actual hotels data
+  // Xác định mức giá tối đa động (làm tròn lên bội số 1 triệu) dựa trên dữ liệu khách sạn thực tế
   const maxPossiblePrice = useMemo(() => {
     if (!hotels.length) return MAX_PRICE_DEFAULT;
     const highest = Math.max(...hotels.map((h) => parseInt(h.giaThamKhao || h.giathamkhao || 0, 10)));
     return Math.max(MAX_PRICE_DEFAULT, Math.ceil(highest / 1000000) * 1000000);
   }, [hotels]);
 
-  // Filter States
+  // Các state điều khiển bộ lọc tìm kiếm, sắp xếp và ngăn lọc trên thiết bị di động
   const [hotelSearch, setHotelSearch] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('Tất cả');
   const [minPrice, setMinPrice] = useState(0);
   const [maxPrice, setMaxPrice] = useState(MAX_PRICE_DEFAULT);
-  const [selectedStars, setSelectedStars] = useState([]); // array of numbers: [5, 4, 3]
-  const [selectedAmenities, setSelectedAmenities] = useState([]); // array of amenity strings
+  // Mảng hạng sao đang chọn, ví dụ: [5, 4, 3]
+  const [selectedStars, setSelectedStars] = useState([]);
+  // Mảng tên các tiện nghi bắt buộc phải có
+  const [selectedAmenities, setSelectedAmenities] = useState([]);
   const [hotelSort, setHotelSort] = useState('recommended');
   const [onlyMyPreferences, setOnlyMyPreferences] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
-  // Extract unique locations with count
+  // Thống kê danh sách địa danh duy nhất kèm số lượng khách sạn, sắp xếp giảm dần theo số lượng
   const locationStats = useMemo(() => {
     const map = new Map();
     hotels.forEach((h) => {
@@ -149,7 +157,7 @@ const HotelsView = ({
     return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
   }, [hotels]);
 
-  // Extract unique amenities with count
+  // Thống kê danh sách tiện nghi duy nhất kèm tần suất xuất hiện để hiển thị ở bộ lọc
   const amenityStats = useMemo(() => {
     const map = new Map();
     hotels.forEach((h) => {
@@ -165,7 +173,7 @@ const HotelsView = ({
     return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
   }, [hotels]);
 
-  // Star counts
+  // Đếm số lượng khách sạn theo từng hạng sao (5, 4 và 3 sao)
   const starCounts = useMemo(() => {
     const counts = { 5: 0, 4: 0, 3: 0 };
     hotels.forEach((h) => {
@@ -177,13 +185,13 @@ const HotelsView = ({
     return counts;
   }, [hotels]);
 
-  // Reset price range to defaults
+  // Đặt lại khoảng giá về toàn bộ dải giá mặc định
   const handleResetPrice = useCallback(() => {
     setMinPrice(0);
     setMaxPrice(maxPossiblePrice);
   }, [maxPossiblePrice]);
 
-  // Toggle star selection
+  // Bật hoặc tắt một mức hạng sao trong bộ lọc
   const handleToggleStar = (starNumber) => {
     setSelectedStars((prev) =>
       prev.includes(starNumber)
@@ -192,7 +200,7 @@ const HotelsView = ({
     );
   };
 
-  // Toggle amenity selection
+  // Bật hoặc tắt một tiện nghi trong bộ lọc
   const handleToggleAmenity = (amenityName) => {
     setSelectedAmenities((prev) =>
       prev.includes(amenityName)
@@ -201,7 +209,7 @@ const HotelsView = ({
     );
   };
 
-  // Reset all filters
+  // Xóa toàn bộ tiêu chí lọc đang áp dụng về mặc định
   const handleResetAllFilters = useCallback(() => {
     setHotelSearch('');
     setSelectedLocation('Tất cả');
@@ -212,7 +220,7 @@ const HotelsView = ({
     setOnlyMyPreferences(false);
   }, [maxPossiblePrice]);
 
-  // Active filter count for badge
+  // Tính tổng số bộ lọc đang kích hoạt để hiển thị huy hiệu đếm
   const activeFilterCount = useMemo(() => {
     let count = 0;
     if (hotelSearch.trim()) count++;
@@ -224,7 +232,7 @@ const HotelsView = ({
     return count;
   }, [hotelSearch, selectedLocation, minPrice, maxPrice, maxPossiblePrice, selectedStars, selectedAmenities, onlyMyPreferences]);
 
-  // Wishlist toggle
+  // Xử lý lưu hoặc bỏ lưu khách sạn yêu thích; chuyển sang trang đăng nhập nếu chưa xác thực
   const handleToggleWishlist = async (e, hotelId) => {
     e.stopPropagation();
     if (!isAuthenticated) {
@@ -242,7 +250,7 @@ const HotelsView = ({
     }
   };
 
-  // Filtering & Sorting
+  // Áp dụng tuần tự các bộ lọc và sắp xếp danh sách khách sạn kết quả
   const filteredHotels = useMemo(() => {
     return hotels
       .filter((hotel) => {
@@ -255,7 +263,7 @@ const HotelsView = ({
         const matchScore = hotel.matchScore || hotel.match_score || 0;
         const matched = hotel.matchedLoaiHinh || hotel.matched_loai_hinh || [];
 
-        // 1. Search Query
+        // 1. Lọc theo từ khóa tìm kiếm (tên khách sạn, địa chỉ, địa danh hoặc tỉnh thành)
         const query = hotelSearch.trim().toLowerCase();
         if (query) {
           const matchSearch =
@@ -266,12 +274,12 @@ const HotelsView = ({
           if (!matchSearch) return false;
         }
 
-        // 2. Personal Preference Filter
+        // 2. Lọc theo chế độ chỉ hiện khách sạn khớp sở thích cá nhân
         if (onlyMyPreferences) {
           if (matchScore <= 0 && matched.length === 0 && getHotelMatchedPreferences(hotel).length === 0) return false;
         }
 
-        // 3. Location Filter
+        // 3. Lọc theo địa danh / tỉnh thành đang chọn
         if (selectedLocation !== 'Tất cả') {
           const selLoc = selectedLocation.toLowerCase();
           const matchLoc =
@@ -281,17 +289,17 @@ const HotelsView = ({
           if (!matchLoc) return false;
         }
 
-        // 4. Price Range Filter
+        // 4. Lọc theo khoảng giá tham khảo (chỉ áp dụng với khách sạn có giá > 0)
         if (price > 0) {
           if (price < minPrice || price > maxPrice) return false;
         }
 
-        // 5. Star Filter
+        // 5. Lọc theo hạng sao đã chọn
         if (selectedStars.length > 0) {
           if (!selectedStars.includes(stars)) return false;
         }
 
-        // 6. Amenities Filter
+        // 6. Lọc theo tiện nghi (khách sạn phải đáp ứng đầy đủ mọi tiện nghi được chọn)
         if (selectedAmenities.length > 0) {
           const rawAmenities = Array.isArray(hotel.tienNghi) ? hotel.tienNghi : [];
           const hotelAmenities = rawAmenities.map((a) =>
@@ -322,7 +330,7 @@ const HotelsView = ({
         if (hotelSort === 'price_desc') return priceB - priceA;
         if (hotelSort === 'rating') return ratingB - ratingA;
         if (hotelSort === 'stars_desc') return starsB - starsA;
-        // Default: recommended
+        // Mặc định (recommended): ưu tiên điểm phù hợp sở thích trước, sau đó đến điểm đánh giá
         const matchCountA = getHotelMatchedPreferences(a).length;
         const matchCountB = getHotelMatchedPreferences(b).length;
         const totalScoreA = scoreA + matchCountA * 10;
@@ -345,7 +353,7 @@ const HotelsView = ({
 
   return (
     <div className="w-full">
-      {/* Mobile Filter Toggle Header (< lg) */}
+      {/* Thanh nút bật/tắt bộ lọc dành riêng cho màn hình nhỏ hơn lg */}
       <div className="lg:hidden mb-6 flex items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
         <button
           type="button"
@@ -373,19 +381,19 @@ const HotelsView = ({
         )}
       </div>
 
-      {/* Main 2-Column Layout */}
+      {/* Bố cục chính 2 cột: thanh bộ lọc bên trái và danh sách khách sạn bên phải */}
       <div className="flex flex-col lg:flex-row gap-8 items-start">
         {/* ============================================================== */}
-        {/* LEFT COLUMN: Vertical Filter Sidebar                           */}
+        {/* CỘT TRÁI: Thanh bộ lọc dọc (giá, sao, tiện nghi, địa danh)     */}
         {/* ============================================================== */}
         <aside
           className={`w-full lg:w-[340px] xl:w-[360px] shrink-0 space-y-6 ${
             showMobileFilters ? 'block' : 'hidden lg:block'
           }`}
         >
-          {/* Main Filter Panel Card */}
+          {/* Khung chính chứa toàn bộ nhóm tiêu chí lọc */}
           <div className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-sm space-y-7">
-            {/* Sidebar Title & Global Reset */}
+            {/* Tiêu đề thanh bộ lọc và nút đặt lại tất cả tiêu chí */}
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-2.5 text-slate-900 font-extrabold text-lg sm:text-xl">
                 <Sliders size={20} className="text-teal-700" />
@@ -403,7 +411,7 @@ const HotelsView = ({
               )}
             </div>
 
-            {/* 1. Personalized Preference Toggle (For members) */}
+            {/* 1. Công tắc ưu tiên theo sở thích cá nhân (chỉ hiện với thành viên đã lưu sở thích) */}
             {isAuthenticated && userPreferences.length > 0 && (
               <div className="pb-5 border-b border-slate-100">
                 <PreferenceToggle
@@ -414,7 +422,7 @@ const HotelsView = ({
               </div>
             )}
 
-            {/* 2. Khoảng giá (Price Range) */}
+            {/* 2. Bộ lọc theo khoảng giá tham khảo */}
             <PriceRangeFilter
               minPrice={minPrice}
               maxPrice={maxPrice}
@@ -426,7 +434,7 @@ const HotelsView = ({
               onReset={handleResetPrice}
             />
 
-            {/* 3. Hạng sao (Star Rating) */}
+            {/* 3. Bộ lọc theo tiêu chuẩn hạng sao */}
             <StarRatingFilter
               selectedStars={selectedStars}
               starCounts={starCounts}
@@ -434,7 +442,7 @@ const HotelsView = ({
               onReset={() => setSelectedStars([])}
             />
 
-            {/* 4. Các tiện nghi (Amenities) */}
+            {/* 4. Bộ lọc theo các tiện nghi nghỉ dưỡng */}
             <AmenitiesFilter
               amenities={amenityStats}
               selectedAmenities={selectedAmenities}
@@ -443,7 +451,7 @@ const HotelsView = ({
               initialCount={6}
             />
 
-            {/* 5. Địa danh / Tỉnh thành (Locations) */}
+            {/* 5. Bộ lọc theo địa danh / tỉnh thành */}
             <div>
               <div className="flex items-center justify-between mb-3.5">
                 <h3 className="font-extrabold text-slate-900 text-sm sm:text-base uppercase tracking-wider">
@@ -503,12 +511,12 @@ const HotelsView = ({
         </aside>
 
         {/* ============================================================== */}
-        {/* RIGHT COLUMN: Search, Sort, Stats & Hotels Grid                */}
+        {/* CỘT PHẢI: Tìm kiếm, sắp xếp, thẻ bộ lọc đang bật và lưới kết quả */}
         {/* ============================================================== */}
         <div className="flex-1 min-w-0 w-full space-y-6">
-          {/* Top Search & Sort Control Bar */}
+          {/* Thanh điều khiển tìm kiếm và chọn tiêu chí sắp xếp */}
           <div className="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-4 sm:p-5 flex flex-col md:flex-row gap-4 items-center justify-between">
-            {/* Search Input */}
+            {/* Ô nhập từ khóa tìm kiếm khách sạn */}
             <div className="relative w-full md:flex-1">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={22} />
               <input
@@ -529,7 +537,7 @@ const HotelsView = ({
               )}
             </div>
 
-            {/* Sort Selector */}
+            {/* Menu chọn thứ tự sắp xếp danh sách khách sạn */}
             <div className="flex items-center gap-2 w-full md:w-auto shrink-0 justify-end">
               <div className="flex items-center gap-2.5 bg-slate-50 border border-slate-200 px-4 py-3 rounded-2xl text-sm font-medium text-slate-700 shadow-xs w-full md:w-auto whitespace-nowrap">
                 <ArrowUpDown size={17} className="text-slate-500 shrink-0" />
@@ -555,7 +563,7 @@ const HotelsView = ({
             </div>
           </div>
 
-          {/* Active Filters Badges & Result Count */}
+          {/* Hàng hiển thị số lượng kết quả và các nhãn tiêu chí lọc đang áp dụng */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
             <div className="flex items-center gap-2 flex-wrap">
               <p className="text-sm sm:text-base text-slate-700 font-medium">
@@ -563,7 +571,7 @@ const HotelsView = ({
                 phù hợp
               </p>
 
-              {/* Active Badges */}
+              {/* Nhãn hiển thị từng tiêu chí lọc đang kích hoạt kèm nút xóa nhanh */}
               {selectedLocation !== 'Tất cả' && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-teal-50 text-teal-900 border border-teal-200">
                   <MapPin size={13} className="text-teal-700" />
@@ -649,7 +657,7 @@ const HotelsView = ({
             )}
           </div>
 
-          {/* Loading State */}
+          {/* Khu vực hiển thị danh sách: trạng thái đang tải, lưới 2 cột hoặc trạng thái trống */}
           {loading ? (
             <div className="flex flex-col items-center justify-center py-24 bg-white rounded-3xl border border-slate-200 shadow-sm">
               <Loader2 size={36} className="text-teal-700 animate-spin mb-3" />
@@ -658,7 +666,7 @@ const HotelsView = ({
               </p>
             </div>
           ) : filteredHotels.length > 0 ? (
-            /* Hotels Grid - 2 columns in right area for optimal readability */
+            /* Lưới hiển thị khách sạn 2 cột giúp dễ đọc thông tin và tiện nghi */
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16">
               {filteredHotels.map((hotel) => {
                 const hotelId = hotel.maKhachSan || hotel.makhachsan;
@@ -676,7 +684,7 @@ const HotelsView = ({
               })}
             </div>
           ) : (
-            /* Empty State */
+            /* Giao diện thông báo khi không tìm thấy khách sạn nào thỏa điều kiện */
             <div className="text-center py-20 bg-white rounded-3xl border border-slate-200 shadow-sm mb-16 p-8">
               <div className="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Building size={32} />
@@ -704,4 +712,5 @@ const HotelsView = ({
   );
 };
 
+// Dùng React.memo để hạn chế render lại khi props truyền từ trang Khám phá không đổi
 export default React.memo(HotelsView);

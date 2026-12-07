@@ -1,6 +1,7 @@
 import React from 'react';
 import { ExternalLink, MapPin, Phone, Check } from 'lucide-react';
 
+// Thanh bên bám dính (sticky) hiển thị giá tham khảo, tóm tắt thông tin và các nút hành động chính
 const ServiceSidebar = ({
   data,
   isHotel,
@@ -14,7 +15,7 @@ const ServiceSidebar = ({
   return (
     <div className="w-full lg:w-[380px] flex-shrink-0">
       <div className="sticky top-24 bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-gray-100 p-6 sm:p-8">
-        {/* Price Section */}
+        {/* Khu vực hiển thị nhãn ưu đãi và mức giá phòng hoặc giá vé tham khảo */}
         <div className="mb-6">
           <span className="bg-rose-100 text-rose-700 font-bold px-3 py-1 rounded-md text-xs tracking-wider mb-3 inline-block">
             {isHotel ? 'ƯU ĐÃI NGHỈ DƯỠNG' : 'THAM QUAN TRẢI NGHIỆM'}
@@ -35,7 +36,7 @@ const ServiceSidebar = ({
           </div>
         </div>
 
-        {/* Location summary card */}
+        {/* Thẻ tóm tắt nhanh: khu vực, đánh giá chung và phân hạng sao (nếu là khách sạn) */}
         <div className="bg-slate-50 rounded-2xl p-4 mb-6 border border-slate-100 space-y-2 text-xs text-gray-600">
           <div className="flex justify-between items-center">
             <span className="font-medium text-gray-500">Khu vực:</span>
@@ -55,7 +56,7 @@ const ServiceSidebar = ({
           )}
         </div>
 
-        {/* CTA Buttons */}
+        {/* Cụm nút hành động chính: đặt phòng qua đối tác / chỉ đường và liên hệ tư vấn */}
         <div className="flex flex-col gap-3">
           {isHotel ? (
             <button
@@ -84,7 +85,7 @@ const ServiceSidebar = ({
           </button>
         </div>
 
-        {/* Trust Points */}
+        {/* Danh sách các điểm cam kết độ tin cậy của TravelMate */}
         <div className="mt-6 pt-6 border-t border-gray-100">
           <ul className="text-xs text-gray-500 space-y-2.5">
             <li className="flex items-center gap-2">

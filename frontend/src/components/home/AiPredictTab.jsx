@@ -12,6 +12,7 @@ import {
   Info,
 } from "lucide-react";
 
+// Component hiển thị tab tải ảnh lên và nhận diện địa danh du lịch bằng mô hình AI ResNet50
 const AiPredictTab = ({
   previewUrl,
   isAnalyzing,
@@ -23,20 +24,24 @@ const AiPredictTab = ({
   onResetImage,
   onClearError,
 }) => {
+  // Trạng thái theo dõi xem người dùng có đang kéo thả tệp ảnh vào vùng tải lên hay không
   const [isDragging, setIsDragging] = useState(false);
 
+  // Xử lý sự kiện khi tệp ảnh bắt đầu được kéo vào vùng nhận thả
   const handleDragEnter = (e) => {
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(true);
   };
 
+  // Duy trì trạng thái cho phép thả tệp khi con trỏ di chuyển trong vùng kéo thả
   const handleDragOver = (e) => {
     e.preventDefault();
     e.stopPropagation();
     if (!isDragging) setIsDragging(true);
   };
 
+  // Xử lý khi con trỏ rời khỏi vùng kéo thả (bỏ qua nếu chỉ di chuyển vào phần tử con bên trong)
   const handleDragLeave = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -44,6 +49,7 @@ const AiPredictTab = ({
     setIsDragging(false);
   };
 
+  // Xử lý khi người dùng thả tệp ảnh xuống vùng tải lên và truyền tệp đầu tiên lên component cha
   const handleDrop = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -59,7 +65,7 @@ const AiPredictTab = ({
 
   return (
     <div className="p-8">
-      {/* Thong bao loi neu co */}
+      {/* Khối hiển thị thông báo lỗi nhận diện (nếu có) kèm nút đóng */}
       {aiError && (
         <div className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-3 text-rose-700 text-sm">
           <AlertCircle size={20} className="shrink-0 mt-0.5" />
@@ -77,7 +83,7 @@ const AiPredictTab = ({
         </div>
       )}
 
-      {/* Khi chua chon anh */}
+      {/* Trạng thái 1: Chưa chọn ảnh - hiển thị khung kéo thả hoặc chọn tệp từ thiết bị */}
       {!previewUrl && (
         <label
           onDragEnter={handleDragEnter}
@@ -120,7 +126,7 @@ const AiPredictTab = ({
         </label>
       )}
 
-      {/* Khi da chon anh va chua co ket qua */}
+      {/* Trạng thái 2: Đã chọn ảnh xem trước nhưng chưa có kết quả dự đoán */}
       {previewUrl && !predictionResult && (
         <div
           onDragEnter={handleDragEnter}
@@ -135,6 +141,7 @@ const AiPredictTab = ({
               alt="Preview"
               className="max-w-full max-h-[400px] rounded-xl object-cover shadow-md"
             />
+            {/* Lớp phủ trạng thái đang tải khi mô hình AI đang phân tích ảnh */}
             {isAnalyzing && (
               <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center text-white p-6 text-center">
                 <div className="w-10 h-10 border-4 border-white/30 border-t-white rounded-full animate-spin mb-3" />
@@ -145,6 +152,7 @@ const AiPredictTab = ({
               </div>
             )}
           </div>
+          {/* Nhóm nút thao tác bắt đầu phân tích ảnh hoặc hủy để chọn ảnh khác */}
           <div className="flex gap-4">
             <button
               className="btn-primary inline-flex items-center gap-2"
@@ -171,11 +179,11 @@ const AiPredictTab = ({
         </div>
       )}
 
-      {/* Khi da co ket qua du doan AI */}
+      {/* Trạng thái 3: Đã có kết quả dự đoán từ mô hình AI */}
       {predictionResult && (
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6">
           <div className="flex flex-col md:flex-row gap-6 items-start">
-            {/* Thumbnail */}
+            {/* Ảnh thu nhỏ kèm nhãn hiển thị phần trăm độ tin cậy */}
             <div className="relative w-full md:w-52 h-44 rounded-xl overflow-hidden shrink-0 shadow-sm bg-black">
               <img
                 src={previewUrl}
@@ -190,8 +198,9 @@ const AiPredictTab = ({
               </div>
             </div>
 
-            {/* Info */}
+            {/* Cột thông tin chi tiết kết quả nhận diện và xác suất Top-3 */}
             <div className="flex-1 space-y-3 w-full">
+              {/* Huy hiệu trạng thái nhận diện thành công hoặc cảnh báo độ tin cậy thấp */}
               <div className="flex items-center">
                 {predictionResult.prediction.lowConfidence ? (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider border border-amber-300">
@@ -206,6 +215,7 @@ const AiPredictTab = ({
                 )}
               </div>
 
+              {/* Tên địa danh dự đoán cùng tỉnh thành và danh hiệu tương ứng */}
               <div>
                 <h2 className="text-2xl font-bold text-slate-900">
                   {predictionResult.prediction.tenDiaDiem}
@@ -232,6 +242,7 @@ const AiPredictTab = ({
                   )}
               </div>
 
+              {/* Hộp thông báo lưu ý khi độ tin cậy thấp hơn ngưỡng khuyến nghị */}
               {predictionResult.prediction.lowConfidence && (
                 <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2 text-amber-800 text-xs">
                   <Info size={16} className="shrink-0 mt-0.5 text-amber-600" />
@@ -241,7 +252,7 @@ const AiPredictTab = ({
                 </div>
               )}
 
-              {/* Top-3 Softmax */}
+              {/* Danh sách Top-3 địa danh có xác suất Softmax cao nhất kèm thanh tiến trình */}
               <div className="pt-2">
                 <p className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                   Xác suất dự đoán Top-3
@@ -287,7 +298,7 @@ const AiPredictTab = ({
                 </div>
               </div>
 
-              {/* Buttons Action */}
+              {/* Các nút điều hướng: thử lại với ảnh khác hoặc xem trang chi tiết địa danh */}
               <div className="pt-3 flex flex-wrap items-center gap-3">
                 <button
                   type="button"

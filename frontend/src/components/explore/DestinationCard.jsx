@@ -2,6 +2,8 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Heart, Trash2, Sparkles, ChevronRight } from 'lucide-react';
 
+// Component thẻ hiển thị thông tin tóm tắt của một địa danh du lịch
+// Hỗ trợ hiển thị huy hiệu khớp sở thích, nút yêu thích/xóa và tooltip danh sách loại hình
 const DestinationCard = ({
   destination,
   matchedList = [],
@@ -12,6 +14,7 @@ const DestinationCard = ({
 }) => {
   const navigate = useNavigate();
 
+  // Chuẩn hóa các trường dữ liệu từ nhiều định dạng API (camelCase, snake_case hoặc tên tiếng Anh)
   const destId = destination.maDiaDiem || destination.id;
   const destName = destination.ten || destination.title || destination.name;
   const location = destination.tinhThanh || destination.location;
@@ -19,6 +22,7 @@ const DestinationCard = ({
   const desc = destination.moTa || destination.mota || destination.desc || '';
   const isFav = Boolean(destination.isFavorited || destination.is_favorited);
 
+  // Gom danh sách loại hình du lịch về dạng mảng, mặc định là ['Khám phá'] nếu không có dữ liệu
   const categoriesList =
     Array.isArray(destination.loaiHinh) && destination.loaiHinh.length > 0
       ? destination.loaiHinh
@@ -28,9 +32,11 @@ const DestinationCard = ({
       ? [destination.category]
       : ['Khám phá'];
 
+  // Chỉ hiển thị tối đa 2 nhãn loại hình trực tiếp trên thẻ, phần dư gom vào nút "+N" có tooltip
   const visibleCategories = categoriesList.slice(0, 2);
   const remainingCount = Math.max(0, categoriesList.length - visibleCategories.length);
 
+  // Xử lý điều hướng sang trang chi tiết địa danh khi nhấn vào thẻ hoặc nút "Chi tiết"
   const handleCardClick = () => {
     if (onNavigate) {
       onNavigate(destId);
@@ -44,8 +50,9 @@ const DestinationCard = ({
       onClick={handleCardClick}
       className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200 hover:-translate-y-2 hover:shadow-xl hover:border-sky-500/40 transition-all duration-300 group cursor-pointer flex flex-col h-full"
     >
-      {/* Image & Overlays */}
+      {/* Khối ảnh đại diện và các lớp phủ (huy hiệu sở thích, nút thao tác) */}
       <div className="relative h-56 sm:h-64 overflow-hidden bg-slate-100">
+        {/* Ảnh địa danh, tự động chuyển về ảnh mặc định nếu tải lỗi */}
         <img
           src={image}
           alt={destName}
@@ -56,7 +63,7 @@ const DestinationCard = ({
           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
         />
 
-        {/* Personalized match badge on image overlay */}
+        {/* Huy hiệu cá nhân hóa hiển thị các sở thích trùng khớp với người dùng */}
         {matchedList.length > 0 && (
           <div className="absolute bottom-3 left-3 right-3 z-10">
             <div className="bg-slate-900/90 backdrop-blur-md text-amber-300 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-md border border-amber-300/40">
@@ -66,11 +73,12 @@ const DestinationCard = ({
           </div>
         )}
 
-        {/* Action Button: onRemove (Trash) or onToggleWishlist (Heart) */}
+        {/* Nút thao tác góc trên phải: ưu tiên nút Xóa (trong trang yêu thích) hoặc nút Tim (lưu/bỏ lưu) */}
         {onRemove ? (
           <button
             type="button"
             onClick={(e) => {
+              // Ngăn sự kiện click lan ra thẻ cha làm điều hướng ngoài ý muốn
               e.stopPropagation();
               onRemove(destination);
             }}
@@ -83,6 +91,7 @@ const DestinationCard = ({
           <button
             type="button"
             onClick={(e) => {
+              // Ngăn sự kiện click lan lên thẻ cha khi nhấn nút yêu thích
               e.stopPropagation();
               onToggleWishlist(e, destId);
             }}
@@ -98,26 +107,29 @@ const DestinationCard = ({
         ) : null}
       </div>
 
-      {/* Content Section */}
+      {/* Phần nội dung thông tin địa danh */}
       <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between">
         <div>
+          {/* Tên địa danh */}
           <div className="flex items-start justify-between mb-2">
             <h3 className="text-xl font-bold text-slate-900 group-hover:text-sky-600 transition-colors line-clamp-1">
               {destName}
             </h3>
           </div>
+          {/* Tỉnh thành / khu vực */}
           {location && (
             <div className="flex items-center gap-1.5 text-slate-500 text-sm mb-3">
               <MapPin size={15} className="text-slate-400 shrink-0" />
               <span className="truncate">{location}</span>
             </div>
           )}
+          {/* Mô tả ngắn tối đa 2 dòng */}
           {desc && (
             <p className="text-slate-600 text-sm mb-5 line-clamp-2 leading-relaxed">{desc}</p>
           )}
         </div>
 
-        {/* Bottom Footer: Multiple Categories Chips + Hover Tooltip */}
+        {/* Chân thẻ: danh sách thẻ loại hình (kèm tooltip xem đầy đủ) và nút Chi tiết */}
         <div className="border-t border-slate-100 pt-3.5 flex justify-between items-center mt-auto gap-2">
           <div className="flex items-center gap-1.5 flex-wrap min-w-0 flex-1">
             {visibleCategories.map((cat, idx) => (
@@ -130,6 +142,7 @@ const DestinationCard = ({
               </span>
             ))}
 
+            {/* Nút hiển thị số lượng loại hình còn lại và tooltip khi di chuột vào */}
             {remainingCount > 0 && (
               <div
                 className="relative group/tooltip inline-flex items-center cursor-pointer"
@@ -139,7 +152,7 @@ const DestinationCard = ({
                   +{remainingCount}
                 </span>
 
-                {/* Hover Tooltip with full category details */}
+                {/* Tooltip hiển thị toàn bộ danh sách loại hình của địa danh khi hover */}
                 <div className="absolute bottom-full left-0 mb-2 hidden group-hover/tooltip:flex flex-col z-30 p-2.5 bg-slate-900 text-white rounded-xl shadow-xl text-xs backdrop-blur-md pointer-events-none border border-slate-700 min-w-[160px] max-w-[240px]">
                   <span className="text-[10px] text-slate-400 font-semibold mb-1 uppercase tracking-wider">
                     Tất cả loại hình ({categoriesList.length}):
@@ -160,6 +173,7 @@ const DestinationCard = ({
             )}
           </div>
 
+          {/* Nút chuyển đến trang chi tiết địa danh */}
           <button
             type="button"
             onClick={(e) => {
@@ -177,5 +191,6 @@ const DestinationCard = ({
   );
 };
 
+// Dùng React.memo để hạn chế re-render khi props của thẻ không thay đổi
 export default React.memo(DestinationCard);
 

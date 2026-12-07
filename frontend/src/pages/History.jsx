@@ -1,3 +1,4 @@
+// Trang lịch sử nhận diện AI ResNet50: thống kê lượt quét, lọc kết quả, xem phân bố Top-3 Softmax và quản lý ghi chú kỷ niệm
 import React, { useState, useEffect } from 'react';
 import { 
   Search, 
@@ -28,6 +29,7 @@ import api from '../services/api';
 
 
 
+// Chuẩn hóa đường dẫn ảnh tải lên hoặc ảnh dự phòng theo cấu hình máy chủ backend
 const resolveImageUrl = (url, fallbackUrl = '/images/vinh_ha_long.jpg') => {
   if (!url || typeof url !== 'string' || url.trim() === '') return fallbackUrl;
   if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
@@ -45,25 +47,30 @@ const resolveImageUrl = (url, fallbackUrl = '/images/vinh_ha_long.jpg') => {
 const History = () => {
   const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
+  // Trạng thái danh sách lịch sử quét, tổng số địa danh hệ thống hỗ trợ và trạng thái tải
   const [historyList, setHistoryList] = useState([]);
   const [totalLocations, setTotalLocations] = useState(10);
   const [isLoading, setIsLoading] = useState(false);
+  // Trạng thái tìm kiếm và bộ lọc theo thời gian, mức độ tin cậy AI
   const [searchQuery, setSearchQuery] = useState('');
   const [timeFilter, setTimeFilter] = useState('all');
   const [confidenceFilter, setConfidenceFilter] = useState('all');
+  // Trạng thái hộp thoại chi tiết AI và các hộp thoại xác nhận xóa
   const [selectedItem, setSelectedItem] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [showClearAllModal, setShowClearAllModal] = useState(false);
   const [isClearingAll, setIsClearingAll] = useState(false);
   const [deleteNoteConfirmId, setDeleteNoteConfirmId] = useState(null);
+  // Trạng thái chỉnh sửa và lưu ghi chú kỷ niệm cho từng lượt quét
   const [editingNoteId, setEditingNoteId] = useState(null);
   const [noteInput, setNoteInput] = useState('');
   const [isSavingNote, setIsSavingNote] = useState(false);
 
+  // Tải lịch sử nhận diện và tổng số địa danh mỗi khi trạng thái đăng nhập hoặc người dùng thay đổi
   useEffect(() => {
     let isMounted = true;
 
-    // Reset modals and state immediately when user context changes or logs out
+    // Đặt lại các hộp thoại đang mở ngay khi chuyển tài khoản hoặc đăng xuất
     setSelectedItem(null);
     setDeleteConfirmId(null);
     setShowClearAllModal(false);
@@ -77,7 +84,7 @@ const History = () => {
 
     setIsLoading(true);
 
-    // Fetch dynamic total locations from database
+    // Lấy tổng số địa danh thực tế trong cơ sở dữ liệu để tính tỷ lệ đã khám phá
     if (typeof api.locations?.getAll === 'function') {
       api.locations
         .getAll()
@@ -89,6 +96,7 @@ const History = () => {
         .catch((err) => console.error('Loi khi tai danh sach dia diem:', err));
     }
 
+    // Tải tối đa 100 lượt quét gần nhất và chuẩn hóa dữ liệu trả về từ API
     const fetchHistory = api.history?.get || api.history?.getAll;
     if (typeof fetchHistory === 'function') {
       fetchHistory({ limit: 100 })
@@ -108,6 +116,7 @@ const History = () => {
             const userImage = item.anhTaiLenUrl || item.anh_tailen_url || item.diaDiemAnhUrl || item.dia_diem_anh_url || '';
             const fallbackImage = item.diaDiemAnhUrl || item.dia_diem_anh_url || '/images/vinh_ha_long.jpg';
 
+            // Chuẩn hóa mảng xác suất Top-K (Softmax) sang định dạng thống nhất cho giao diện chi tiết
             const rawTopK = Array.isArray(item.ketQuaTopK) ? item.ketQuaTopK : [];
             const topPredictions = rawTopK.map((p, idx) => {
               const predName = p.locationName || p.ten || p.label || p.name || (idx === 0 ? locName : 'Địa danh');
@@ -165,6 +174,7 @@ const History = () => {
     };
   }, [isAuthenticated, user?.maNguoiDung]);
 
+  // Xóa một mục lịch sử nhận diện trên máy chủ và cập nhật lại danh sách cục bộ
   const handleDeleteItem = async (id) => {
     try {
       if (isAuthenticated && typeof api.history?.delete === 'function') {
@@ -180,10 +190,12 @@ const History = () => {
     setDeleteConfirmId(null);
   };
 
+  // Mở hộp thoại xác nhận xóa toàn bộ lịch sử
   const handleClearAll = () => {
     setShowClearAllModal(true);
   };
 
+  // Gọi API xóa sạch toàn bộ lịch sử quét sau khi người dùng xác nhận
   const handleConfirmClearAll = async () => {
     setIsClearingAll(true);
     try {
@@ -201,11 +213,13 @@ const History = () => {
     }
   };
 
+  // Bật chế độ chỉnh sửa ghi chú kỷ niệm cho mục được chọn
   const startEditNote = (item) => {
     setEditingNoteId(item.id);
     setNoteInput(item.notes || '');
   };
 
+  // Lưu nội dung ghi chú mới lên máy chủ và đồng bộ vào danh sách cũng như hộp thoại chi tiết
   const handleSaveNote = async (id, newNote) => {
     setIsSavingNote(true);
     const trimmed = (newNote || '').trim();
@@ -231,16 +245,19 @@ const History = () => {
     }
   };
 
+  // Mở hộp thoại xác nhận xóa ghi chú kỷ niệm
   const handleDeleteNote = (id) => {
     setDeleteNoteConfirmId(id);
   };
 
+  // Xóa ghi chú bằng cách lưu chuỗi rỗng sau khi người dùng đồng ý
   const confirmDeleteNote = async () => {
     if (!deleteNoteConfirmId) return;
     await handleSaveNote(deleteNoteConfirmId, '');
     setDeleteNoteConfirmId(null);
   };
 
+  // Chuyển thời điểm quét sang chuỗi thời gian tương đối (vừa xong, phút/giờ/ngày trước hoặc ngày cụ thể)
   const formatTimeAgo = (dateString) => {
     if (!dateString) return 'Vừa xong';
     const date = new Date(dateString);
@@ -260,6 +277,7 @@ const History = () => {
     });
   };
 
+  // Lọc danh sách lịch sử theo từ khóa tìm kiếm, khoảng thời gian và ngưỡng độ tin cậy AI
   const filteredList = (historyList || []).filter((item) => {
     if (!item) return false;
     const locName = item.predictedLocation?.name || '';
@@ -268,6 +286,7 @@ const History = () => {
     const tags = Array.isArray(item.tags) ? item.tags : [];
     const notes = item.notes || '';
 
+    // Kiểm tra khớp từ khóa trên tên địa danh, tỉnh thành, danh hiệu, thẻ loại hình hoặc ghi chú
     if (searchQuery.trim() !== '') {
       const q = searchQuery.toLowerCase();
       const matchName = locName.toLowerCase().includes(q);
@@ -278,6 +297,7 @@ const History = () => {
       if (!matchName && !matchProv && !matchDanhHieu && !matchTags && !matchNotes) return false;
     }
 
+    // Kiểm tra bộ lọc theo khoảng thời gian quét (24 giờ, 7 ngày hoặc 30 ngày gần nhất)
     const now = new Date();
     const itemDate = new Date(item.analyzedAt);
     if (!isNaN(itemDate.getTime())) {
@@ -287,6 +307,7 @@ const History = () => {
       if (timeFilter === '30days' && diffHours > 24 * 30) return false;
     }
 
+    // Kiểm tra bộ lọc theo phân nhóm độ tin cậy dự đoán
     const conf = parseFloat(item.confidence) || 0;
     if (confidenceFilter === 'very_high' && conf < 95) return false;
     if (confidenceFilter === 'high' && (conf < 80 || conf >= 95)) return false;
@@ -296,6 +317,7 @@ const History = () => {
     return true;
   });
 
+  // Tính toán các chỉ số thống kê tổng quan hiển thị trên thanh đầu trang
   const totalScans = (historyList || []).length;
   const avgConfidence =
     totalScans > 0
@@ -308,16 +330,18 @@ const History = () => {
       : '0.0';
 
 
+  // Đếm số địa danh duy nhất mà người dùng đã từng nhận diện
   const uniqueLocationsCount = new Set(
     (historyList || [])
       .map((item) => item.predictedLocation?.id || item.predictedLocation?.name)
       .filter(Boolean)
   ).size;
 
+  // Giao diện dành cho khách chưa đăng nhập
   if (!isAuthenticated) {
     return (
       <div className="flex-1 flex flex-col min-h-screen bg-slate-50 font-sans">
-        {/* Top Banner / Hero Header */}
+        {/* Khu vực biểu ngữ giới thiệu đầu trang */}
         <section className="bg-gradient-to-r from-sky-700 via-sky-600 to-cyan-600 text-white pt-32 pb-16 px-6 relative overflow-hidden">
           <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-2xl pointer-events-none" />
           <div className="absolute -bottom-20 -left-20 w-80 h-80 bg-sky-400/20 rounded-full blur-xl pointer-events-none" />
@@ -338,7 +362,7 @@ const History = () => {
           </div>
         </section>
 
-        {/* Main Content Area */}
+        {/* Nội dung chính thông báo yêu cầu đăng nhập và nêu bật tính năng */}
         <main className="max-w-4xl mx-auto px-4 sm:px-6 py-12 flex-1 w-full">
           <div className="bg-white rounded-3xl p-8 sm:p-12 text-center border border-slate-200/80 shadow-sm">
             <div className="w-20 h-20 bg-sky-50 border border-sky-100 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-inner">
@@ -376,7 +400,7 @@ const History = () => {
               </Link>
             </div>
 
-            {/* Feature Highlights Grid */}
+            {/* Lưới giới thiệu các điểm nổi bật của tính năng lưu lịch sử AI */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-8 border-t border-slate-100 text-left">
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
                 <div className="w-8 h-8 rounded-lg bg-sky-100 text-primary flex items-center justify-center font-bold text-sm mb-2">
@@ -412,7 +436,7 @@ const History = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-screen bg-slate-50 font-sans">
-      {/* Top Banner / Hero Header */}
+      {/* Khu vực biểu ngữ đầu trang kèm thẻ thống kê nhanh */}
       <section className="bg-gradient-to-r from-sky-700 via-sky-600 to-cyan-600 text-white pt-32 pb-16 px-6 relative overflow-hidden">
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-2xl pointer-events-none" />
         <div className="absolute -bottom-20 -left-20 w-80 h-80 bg-sky-400/20 rounded-full blur-xl pointer-events-none" />
@@ -432,7 +456,7 @@ const History = () => {
               </p>
             </div>
 
-            {/* Quick Stats Pill */}
+            {/* Khung thống kê nhanh: tổng lượt quét, độ tin cậy trung bình và số địa danh đã khám phá */}
             <div className="flex items-center gap-4 bg-white/10 backdrop-blur-md border border-white/20 p-4 rounded-2xl shadow-lg">
               <div className="px-3 border-r border-white/20 text-center">
                 <div className="text-2xl md:text-3xl font-extrabold text-white font-heading">{totalScans}</div>
@@ -454,12 +478,12 @@ const History = () => {
         </div>
       </section>
 
-      {/* Main Content Area */}
+      {/* Khu vực nội dung chính của trang lịch sử */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex-1 w-full">
-        {/* Controls: Search & Filter Toolbar */}
+        {/* Thanh công cụ tìm kiếm, lọc và thao tác xóa toàn bộ */}
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 mb-8 transition-all hover:shadow-md">
           <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-between">
-            {/* Search Input */}
+            {/* Ô nhập từ khóa tìm kiếm */}
             <div className="relative flex-1">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
               <input
@@ -479,9 +503,9 @@ const History = () => {
               )}
             </div>
 
-            {/* Filter Dropdowns & Actions */}
+            {/* Nhóm bộ lọc chọn nhanh và nút xóa toàn bộ */}
             <div className="flex flex-wrap items-center gap-3">
-              {/* Time filter */}
+              {/* Bộ lọc theo khoảng thời gian */}
               <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl text-sm">
                 <Calendar size={16} className="text-primary" />
                 <span className="text-slate-500 text-xs font-semibold">Thời gian:</span>
@@ -497,7 +521,7 @@ const History = () => {
                 </select>
               </div>
 
-              {/* Confidence filter */}
+              {/* Bộ lọc theo ngưỡng độ tin cậy của AI */}
               <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl text-sm">
                 <BarChart3 size={16} className="text-primary" />
                 <span className="text-slate-500 text-xs font-semibold">Độ tin cậy:</span>
@@ -514,7 +538,7 @@ const History = () => {
                 </select>
               </div>
 
-              {/* Clear All button */}
+              {/* Nút mở hộp thoại xóa toàn bộ lịch sử */}
               {(historyList || []).length > 0 && (
                 <button
                   onClick={handleClearAll}
@@ -529,7 +553,7 @@ const History = () => {
           </div>
         </div>
 
-        {/* Results counter / Active filters banner */}
+        {/* Thanh hiển thị số kết quả khớp và nút đặt lại bộ lọc */}
         <div className="flex items-center justify-between mb-6 px-1">
           <p className="text-sm font-medium text-slate-500">
             Hiển thị <span className="font-bold text-slate-800">{filteredList.length}</span> kết quả nhận diện
@@ -548,7 +572,7 @@ const History = () => {
           )}
         </div>
 
-        {/* History Items Grid / List */}
+        {/* Khu vực hiển thị trạng thái tải, lưới thẻ lịch sử hoặc trạng thái trống */}
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 bg-white rounded-3xl border border-slate-200/80 shadow-sm">
             <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin mb-4" />
@@ -573,7 +597,7 @@ const History = () => {
                   key={item.id}
                   className="bg-white rounded-2xl overflow-hidden border border-slate-200/90 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group"
                 >
-                  {/* Image & Overlay Badges */}
+                  {/* Khung hình ảnh đã tải lên kèm nhãn độ tin cậy và nút thao tác nhanh */}
                   <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
                     <img
                       src={resolveImageUrl(item.userUploadedImage, item.fallbackImage)}
@@ -588,10 +612,10 @@ const History = () => {
                       loading="lazy"
                     />
 
-                    {/* Subtle Gradient Overlay */}
+                    {/* Lớp phủ chuyển sắc nhẹ giúp nhãn và nút trên ảnh dễ đọc hơn */}
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-black/20 pointer-events-none" />
 
-                    {/* Confidence Badge */}
+                    {/* Nhãn hiển thị độ tin cậy (cảnh báo màu vàng nếu dưới 50%) */}
                     {isLowConfidence ? (
                       <div className="absolute top-3 left-3 bg-amber-50/95 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold text-amber-800 shadow-md flex items-center gap-1.5 border border-amber-300">
                         <AlertTriangle size={13} className="text-amber-600 shrink-0" />
@@ -604,7 +628,7 @@ const History = () => {
                       </div>
                     )}
 
-                    {/* Action Delete Single Item */}
+                    {/* Nút xóa riêng lẻ một mục lịch sử */}
                     <button
                       onClick={() => setDeleteConfirmId(item.id)}
                       className="absolute top-3 right-3 p-2 bg-white/80 hover:bg-rose-500 text-slate-600 hover:text-white rounded-full backdrop-blur-md transition-all shadow-md"
@@ -613,7 +637,7 @@ const History = () => {
                       <Trash2 size={15} />
                     </button>
 
-                    {/* Quick Inspect Button on Hover */}
+                    {/* Nút mở nhanh hộp thoại xem báo cáo phân tích AI chi tiết */}
                     <button
                       onClick={() => setSelectedItem(item)}
                       className="absolute bottom-3 right-3 px-3 py-1.5 bg-black/60 hover:bg-black/80 text-white rounded-xl backdrop-blur-md text-xs font-medium flex items-center gap-1.5 transition-all shadow opacity-90 hover:opacity-100"
@@ -623,10 +647,10 @@ const History = () => {
                     </button>
                   </div>
 
-                  {/* Card Body */}
+                  {/* Phần thân thẻ: thông tin địa danh, loại hình, ghi chú và thanh độ khớp */}
                   <div className="p-5 flex-1 flex flex-col justify-between">
                     <div>
-                      {/* Danh hiệu CSDL & Tỉnh thành */}
+                      {/* Danh hiệu và tỉnh thành từ cơ sở dữ liệu */}
                       <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5 gap-2">
                         <span 
                           className="font-semibold text-primary uppercase tracking-wider text-[11px] truncate max-w-[200px]"
@@ -639,14 +663,14 @@ const History = () => {
                         </span>
                       </div>
 
-                      {/* Location Name */}
+                      {/* Tên địa danh có liên kết sang trang chi tiết địa điểm */}
                       <h3 className="text-xl font-bold font-heading text-slate-800 hover:text-primary transition-colors mb-2">
                         <Link to={`/location/${locId}`}>
                           {locName}
                         </Link>
                       </h3>
 
-                      {/* Loại hình du lịch thực tế từ CSDL */}
+                      {/* Các thẻ loại hình du lịch của địa danh */}
                       <div className="flex flex-wrap gap-1.5 mb-3">
                         {itemCategories.slice(0, 3).map((category, idx) => (
                           <span
@@ -658,7 +682,7 @@ const History = () => {
                         ))}
                       </div>
 
-                      {/* Thời điểm lý tưởng từ CSDL */}
+                      {/* Thời điểm du lịch lý tưởng từ cơ sở dữ liệu */}
                       {locThoiDiem && (
                         <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-3.5 bg-slate-50/80 px-2.5 py-1.5 rounded-lg border border-slate-100">
                           <Calendar size={13} className="text-primary shrink-0" />
@@ -668,7 +692,7 @@ const History = () => {
                         </div>
                       )}
 
-                      {/* Ghi chú kỷ niệm */}
+                      {/* Ghi chú kỷ niệm cá nhân gắn với bức ảnh */}
                       {item.notes ? (
                         <div className="mb-3.5 px-3 py-2 bg-amber-50/70 border border-amber-200/70 rounded-xl text-xs text-amber-900 flex items-start justify-between gap-2 group/note">
                           <div className="flex items-start gap-1.5 flex-1 min-w-0">
@@ -704,7 +728,7 @@ const History = () => {
                         </div>
                       )}
 
-                      {/* AI Confidence Progress Bar */}
+                      {/* Thanh tiến trình trực quan hóa độ khớp nhận diện AI */}
                       <div className={`p-3 rounded-xl border mb-4 ${isLowConfidence ? 'bg-amber-50/40 border-amber-200/80' : 'bg-slate-50 border-slate-100'}`}>
                         <div className="flex justify-between items-center text-xs mb-1">
                           <span className="text-slate-500 font-medium">
@@ -727,7 +751,7 @@ const History = () => {
                       </div>
                     </div>
 
-                    {/* Card Actions Footer */}
+                    {/* Chân thẻ: thời gian quét tương đối và nút chuyển đến trang địa điểm */}
                     <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
                         <Clock size={13} className="text-slate-400 shrink-0" />
@@ -748,7 +772,7 @@ const History = () => {
             })}
           </div>
         ) : (
-          /* Empty State */
+          /* Trạng thái trống khi chưa có lịch sử hoặc không có mục nào khớp bộ lọc */
           <div className="bg-white rounded-3xl p-12 text-center border border-slate-200/80 shadow-sm max-w-xl mx-auto my-12">
             <div className="w-20 h-20 bg-sky-50 text-primary rounded-3xl flex items-center justify-center mx-auto mb-5 shadow-inner">
               <Camera size={38} className="text-sky-500" />
@@ -788,7 +812,7 @@ const History = () => {
           </div>
         )}
 
-        {/* Feature Highlights Banner */}
+        {/* Khối biểu ngữ giới thiệu quyền lợi lưu trữ dành cho thành viên */}
         <div className="mt-16 bg-gradient-to-r from-sky-50 via-sky-100/60 to-cyan-50 rounded-2xl p-6 md:p-8 border border-sky-200/80 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-start gap-4">
             <div className="p-3 bg-white rounded-2xl text-primary shadow-sm mt-1">
@@ -812,11 +836,11 @@ const History = () => {
         </div>
       </main>
 
-      {/* MODAL: Chi tiết AI ResNet50 & Top-K Probability */}
+      {/* Hộp thoại hiển thị báo cáo phân tích AI ResNet50 và xác suất Top-3 */}
       {selectedItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
           <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-100 flex flex-col">
-            {/* Modal Header */}
+            {/* Đầu hộp thoại báo cáo AI */}
             <div className="p-6 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white/95 backdrop-blur-md z-10">
               <div className="flex items-center gap-2">
                 <div className="p-2 bg-sky-50 text-primary rounded-xl">
@@ -837,7 +861,7 @@ const History = () => {
               </button>
             </div>
 
-            {/* Modal Content */}
+            {/* Nội dung chi tiết kết quả phân tích AI và ghi chú */}
             <div className="p-6 space-y-6">
               {(() => {
                 const selectedConf = parseFloat(selectedItem.confidence) || 0;
@@ -845,7 +869,7 @@ const History = () => {
 
                 return (
                   <>
-                    {/* Image Preview & Overview */}
+                    {/* Khối xem trước ảnh và thông tin tổng quan địa danh dự đoán */}
                     <div className="flex flex-col sm:flex-row gap-5 items-center sm:items-start bg-slate-50 p-4 rounded-2xl border border-slate-100">
                       <img
                         src={resolveImageUrl(selectedItem.userUploadedImage, selectedItem.fallbackImage)}
@@ -882,7 +906,7 @@ const History = () => {
                       </div>
                     </div>
 
-                    {/* Cảnh báo độ tin cậy thấp */}
+                    {/* Hộp cảnh báo khi độ tin cậy dưới ngưỡng khuyến nghị 50% */}
                     {isModalLowConfidence && (
                       <div className="p-4 bg-amber-50 border border-amber-200/90 rounded-2xl flex items-start gap-3 text-amber-900 text-xs leading-relaxed">
                         <AlertTriangle size={18} className="text-amber-600 shrink-0 mt-0.5" />
@@ -895,7 +919,7 @@ const History = () => {
                       </div>
                     )}
 
-                    {/* Top-K Probability Breakdown */}
+                    {/* Bảng phân bố xác suất Top-3 theo hàm Softmax */}
                     <div>
                       <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-2">
                         <BarChart3 size={16} className="text-primary" />
@@ -937,7 +961,7 @@ const History = () => {
 
 
 
-              {/* Ghi chú & Kỷ niệm chuyến đi */}
+              {/* Khu vực xem, thêm, chỉnh sửa hoặc xóa ghi chú kỷ niệm */}
               <div className="p-4 bg-amber-50/60 rounded-2xl border border-amber-200/80 text-xs">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2 font-bold text-amber-900 text-sm">
@@ -1015,7 +1039,7 @@ const History = () => {
               </div>
             </div>
 
-            {/* Modal Footer */}
+            {/* Chân hộp thoại báo cáo AI: nút xóa kết quả, đóng hoặc chuyển sang chi tiết địa danh */}
             <div className="p-5 border-t border-slate-100 bg-slate-50/80 rounded-b-3xl flex justify-between items-center">
               <button
                 onClick={() => setDeleteConfirmId(selectedItem.id)}
@@ -1045,7 +1069,7 @@ const History = () => {
         </div>
       )}
 
-      {/* MODAL: Xác nhận xóa 1 mục */}
+      {/* Hộp thoại xác nhận xóa một mục lịch sử */}
       {deleteConfirmId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn">
           <div className="bg-white rounded-2xl max-w-sm sm:max-w-md w-full p-6 shadow-2xl border border-slate-100 text-center animate-scaleUp">
@@ -1078,7 +1102,7 @@ const History = () => {
         </div>
       )}
 
-      {/* MODAL: Xác nhận xóa toàn bộ lịch sử (Tailwind UI) */}
+      {/* Hộp thoại xác nhận xóa toàn bộ lịch sử nhận diện */}
       {showClearAllModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn">
           <div className="bg-white rounded-2xl max-w-sm sm:max-w-md w-full p-6 shadow-2xl border border-slate-100 text-center animate-scaleUp">
@@ -1132,7 +1156,7 @@ const History = () => {
         </div>
       )}
 
-      {/* MODAL: Xác nhận xóa ghi chú kỷ niệm */}
+      {/* Hộp thoại xác nhận xóa ghi chú kỷ niệm */}
       {deleteNoteConfirmId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn">
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center animate-scaleUp">
@@ -1163,7 +1187,7 @@ const History = () => {
         </div>
       )}
 
-      {/* Footer */}
+      {/* Chân trang */}
       <Footer />
     </div>
   );

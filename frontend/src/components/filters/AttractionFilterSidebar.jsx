@@ -1,35 +1,36 @@
 import React from 'react';
 import { Ticket, Clock, Star, Check, Layers, RotateCcw } from 'lucide-react';
 
+// Component thanh bộ lọc bên cho các địa điểm tham quan/check-in (vé, đánh giá, giờ mở cửa, loại hình)
 const AttractionFilterSidebar = ({
-  // Ticket Filter
+  // Bộ lọc loại vé tham quan
   ticketType = 'all', // 'all' | 'free' | 'paid'
   onTicketTypeChange,
   ticketCounts = { all: 0, free: 0, paid: 0 },
 
-  // Opening Hours Filter
+  // Bộ lọc khung thời gian mở cửa
   hourType = 'all', // 'all' | 'all_day' | 'fixed'
   onHourTypeChange,
   hourCounts = { all: 0, all_day: 0, fixed: 0 },
 
-  // Rating Filter
+  // Bộ lọc mức điểm đánh giá tối thiểu
   minRating = 0, // 0 | 4.0 | 4.5 | 5.0
   onMinRatingChange,
   ratingCounts = { all: 0, 5: 0, 4.5: 0, 4: 0 },
 
-  // Category / Loai Hinh Filter
-  availableCategories = [], // array of [categoryName, count]
+  // Bộ lọc loại hình trải nghiệm du lịch
+  availableCategories = [], // Mảng các cặp [tênLoạiHình, sốLượng]
   selectedCategories = [],
   onToggleCategory,
   onResetCategories,
 
-  // Reset all
+  // Đặt lại toàn bộ bộ lọc đang áp dụng
   onResetAll,
   hasActiveFilters = false,
 }) => {
   return (
     <div className="space-y-6">
-      {/* 1. Vé tham quan (Ticket Price) */}
+      {/* 1. Bộ lọc vé tham quan (Tất cả / Miễn phí / Có phí) */}
       <div className="pb-6 border-b border-slate-100">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-1.5 text-slate-900 font-extrabold text-xs sm:text-sm uppercase tracking-wider">
@@ -84,7 +85,7 @@ const AttractionFilterSidebar = ({
         </div>
       </div>
 
-      {/* 2. Đánh giá (Rating Score) */}
+      {/* 2. Bộ lọc mức đánh giá sao tối thiểu dạng chọn đơn (radio) */}
       <div className="pb-6 border-b border-slate-100">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-1.5 text-slate-900 font-extrabold text-xs sm:text-sm uppercase tracking-wider">
@@ -138,7 +139,7 @@ const AttractionFilterSidebar = ({
         </div>
       </div>
 
-      {/* 3. Giờ mở cửa (Opening Hours) */}
+      {/* 3. Bộ lọc khung thời gian mở cửa dạng chọn đơn (radio) */}
       <div className="pb-6 border-b border-slate-100">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-1.5 text-slate-900 font-extrabold text-xs sm:text-sm uppercase tracking-wider">
@@ -191,7 +192,7 @@ const AttractionFilterSidebar = ({
         </div>
       </div>
 
-      {/* 4. Loại hình du lịch / Trải nghiệm (Loai Hinh Du Lich) */}
+      {/* 4. Bộ lọc loại hình trải nghiệm du lịch dạng chọn nhiều (checkbox) */}
       {availableCategories.length > 0 && (
         <div className="pb-6 border-b border-slate-100">
           <div className="flex items-center justify-between mb-3">
@@ -249,7 +250,7 @@ const AttractionFilterSidebar = ({
         </div>
       )}
 
-      {/* Global reset if any active filters */}
+      {/* Nút đặt lại toàn bộ các tiêu chí lọc khi có ít nhất một bộ lọc đang bật */}
       {hasActiveFilters && onResetAll && (
         <div>
           <button
@@ -266,5 +267,6 @@ const AttractionFilterSidebar = ({
   );
 };
 
+// Dùng React.memo để tối ưu hiệu năng khi trạng thái bộ lọc không thay đổi
 export default React.memo(AttractionFilterSidebar);
 

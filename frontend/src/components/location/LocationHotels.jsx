@@ -9,8 +9,9 @@ import {
   ExternalLink,
   Scale,
 } from 'lucide-react';
-import useHotelCompare from '../../hooks/useHotelCompare';
+import { useHotelCompare } from '../../context/HotelCompareContext';
 
+// Khu vực hiển thị danh sách cơ sở lưu trú và khách sạn tại địa danh hiện tại
 const LocationHotels = ({
   hotels = [],
   defaultImage = '/images/vinh_ha_long.jpg',
@@ -20,10 +21,12 @@ const LocationHotels = ({
   onBookingRedirect,
   formatCurrency,
 }) => {
+  // Lấy trạng thái và hàm bật/tắt so sánh khách sạn từ context dùng chung
   const { isCompared, toggleCompare } = useHotelCompare();
 
   return (
     <section>
+      {/* Tiêu đề mục khách sạn và nút mở modal xem toàn bộ danh sách */}
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end mb-6 gap-4">
         <div>
           <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider flex items-center gap-1.5">
@@ -45,6 +48,7 @@ const LocationHotels = ({
         )}
       </div>
 
+      {/* Hiển thị thông báo khi chưa có dữ liệu, ngược lại hiển thị danh sách thẻ khách sạn */}
       {hotels.length === 0 ? (
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-8 text-center text-gray-500">
           Chưa có thông tin khách sạn hoặc resort lưu trú cho địa danh này.
@@ -52,6 +56,7 @@ const LocationHotels = ({
       ) : (
         <div className="flex flex-col gap-6">
           {hotels.map((hotel) => {
+            // Kiểm tra khách sạn hiện tại có đang nằm trong danh sách so sánh hay không
             const compared = isCompared(hotel.maKhachSan);
             return (
             <div
@@ -61,6 +66,7 @@ const LocationHotels = ({
                 compared ? 'border-sky-500 ring-2 ring-sky-500/25' : 'border-slate-100'
               }`}
             >
+              {/* Khung ảnh khách sạn kèm nút lưu yêu thích, nhãn loại hình và nút so sánh */}
               <div className="relative md:w-2/5 h-64 md:h-auto overflow-hidden bg-slate-100">
                 <img
                   src={hotel.anhDaiDien || defaultImage}
@@ -80,7 +86,7 @@ const LocationHotels = ({
                     className={`w-4 h-4 ${hotel.isFavorited ? 'fill-rose-500' : ''}`}
                   />
                 </button>
-                {/* Loai hinh du lich theo CSDL (neu co) hoac dia danh */}
+                {/* Hiển thị loại hình du lịch theo cơ sở dữ liệu (nếu có) hoặc tên địa danh */}
                 {Array.isArray(hotel.loaiHinh) && hotel.loaiHinh.length > 0 ? (
                   <div className="absolute bottom-3 left-3 flex flex-wrap gap-1.5 z-10 max-w-[85%]">
                     {hotel.loaiHinh.slice(0, 2).map((item, idx) => (
@@ -99,9 +105,11 @@ const LocationHotels = ({
                   </span>
                 ) : null}
 
+                {/* Nút thêm hoặc bỏ khách sạn khỏi bảng so sánh */}
                 <button
                   type="button"
                   onClick={(e) => {
+                    // Ngăn sự kiện click lan lên thẻ cha gây điều hướng trang
                     e.stopPropagation();
                     toggleCompare(hotel);
                   }}
@@ -117,6 +125,7 @@ const LocationHotels = ({
                 </button>
               </div>
 
+              {/* Cột thông tin chi tiết: tên, hạng sao, đánh giá, địa chỉ, tiện nghi và giá */}
               <div className="p-6 md:w-3/5 flex flex-col justify-between">
                 <div>
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between mb-3 gap-3">
@@ -138,7 +147,7 @@ const LocationHotels = ({
                       </div>
                     </div>
 
-                    {/* Diem danh gia cua khach hang */}
+                    {/* Điểm đánh giá trung bình từ khách hàng */}
                     {hotel.diemDanhGia && (
                       <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200/90 px-3 py-1.5 rounded-xl text-slate-700 text-xs sm:text-sm font-semibold shrink-0 self-start sm:self-auto shadow-xs">
                         <Star size={13} className="fill-amber-400 text-amber-400 shrink-0" />
@@ -155,7 +164,7 @@ const LocationHotels = ({
                     <span className="line-clamp-1">{hotel.diaChi}</span>
                   </p>
 
-                  {/* Tien nghi */}
+                  {/* Danh sách tối đa 4 tiện nghi nổi bật của khách sạn */}
                   {Array.isArray(hotel.tienNghi) && hotel.tienNghi.length > 0 && (
                     <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-gray-600 mb-4">
                       {hotel.tienNghi.slice(0, 4).map((am, idx) => (
@@ -170,7 +179,7 @@ const LocationHotels = ({
                   )}
                 </div>
 
-                {/* Price & Booking Bar */}
+                {/* Thanh hiển thị mức giá tham khảo cùng nút xem chi tiết và đặt phòng */}
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center pt-4 border-t border-dashed border-gray-200 mt-2 gap-3">
                   <div>
                     <span className="text-2xl font-extrabold text-rose-600">

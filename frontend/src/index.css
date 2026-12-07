@@ -1,39 +1,54 @@
+/* Nạp bộ font Google Fonts: Inter cho văn bản nội dung và Montserrat cho các tiêu đề */
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap");
 
+/* Nạp 3 tầng lõi của Tailwind CSS: kiểu cơ bản (reset), lớp thành phần và các lớp tiện ích */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* Tầng base: định nghĩa các kiểu mặc định áp dụng chung cho toàn bộ trang web */
 @layer base {
   html {
+    /* Giữ cố định khoảng trống cho thanh cuộn dọc để trang không bị giật ngang khi mở/đóng modal */
     scrollbar-gutter: stable;
+    /* Đảm bảo thẻ html luôn chiếm tối thiểu toàn bộ chiều cao khung nhìn */
     height: 100%;
   }
+
   body {
+    /* Áp dụng font không chân mặc định (Inter), nền xám sáng nhẹ và màu chữ tối dễ đọc */
     @apply font-sans bg-slate-50 text-slate-800;
+    /* Chiều cao tối thiểu bằng 100% khung nhìn để bố cục không bị hụt trên các trang ít nội dung */
     min-height: 100%;
   }
+
   #root {
+    /* Biến phần tử gốc React thành flex dọc chiếm đủ chiều cao màn hình để Footer luôn nằm sát đáy */
     min-height: 100%;
     display: flex;
     flex-direction: column;
   }
+
   h1,
   h2,
   h3,
   h4,
   h5,
   h6 {
+    /* Đồng bộ toàn bộ các cấp tiêu đề bằng font Montserrat in đậm và màu chữ tối nổi bật */
     @apply font-heading font-bold text-slate-800;
   }
 }
 
+/* Tầng components: định nghĩa các lớp giao diện tái sử dụng chung trên nhiều trang */
 @layer components {
   .btn-primary {
+    /* Nút bấm chính mang màu thương hiệu, bo góc mềm, có hiệu ứng chuyển màu và nổi nhẹ khi di chuột */
     @apply bg-primary text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 hover:bg-primary-dark hover:-translate-y-0.5 hover:shadow-md inline-block;
   }
 
   .glass-panel {
+    /* Khung giao diện hiệu ứng kính mờ (glassmorphism) với nền trắng bán trong suốt và viền mảnh */
     @apply bg-white/70 backdrop-blur-md border border-white/20 rounded-xl shadow-md;
   }
 }

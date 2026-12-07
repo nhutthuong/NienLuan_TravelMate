@@ -1,9 +1,13 @@
+// Tầng dịch vụ gọi API tập trung sử dụng Fetch API, tự động gắn JWT và chuẩn hóa lỗi trả về
+// Địa chỉ gốc của máy chủ backend, ưu tiên lấy từ biến môi trường Vite
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
+// Lấy JWT token hiện tại được lưu trong sessionStorage
 const getAuthToken = () => {
   return sessionStorage.getItem('token');
 };
 
+// Lưu hoặc xóa JWT token trong sessionStorage
 const setAuthToken = (token) => {
   if (token) {
     sessionStorage.setItem('token', token);
@@ -12,9 +16,12 @@ const setAuthToken = (token) => {
   }
 };
 
+// Hàm gửi yêu cầu HTTP lõi xử lý query params, header xác thực, định dạng body và bóc tách phản hồi
 const request = async (endpoint, options = {}) => {
+  // Ghép BASE_URL và endpoint, đảm bảo luôn có đúng một dấu '/' ngăn cách
   const url = new URL(`${BASE_URL}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`);
 
+  // Gắn các tham số truy vấn (query string), bỏ qua giá trị rỗng hoặc không xác định
   if (options.params) {
     Object.entries(options.params).forEach(([key, val]) => {
       if (val !== undefined && val !== null && val !== '') {
@@ -23,17 +30,20 @@ const request = async (endpoint, options = {}) => {
     });
   }
 
+  // Tự động chèn Bearer token vào header Authorization nếu người dùng đã đăng nhập
   const headers = { ...options.headers };
   const token = getAuthToken();
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
+  // Chỉ mặc định Content-Type là JSON khi dữ liệu gửi đi không phải FormData (tải tệp)
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   if (!isFormData && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
 
+  // Chuyển đối tượng JavaScript thuần thành chuỗi JSON trước khi gửi đi
   let body = options.body;
   if (!isFormData && body && typeof body === 'object') {
     body = JSON.stringify(body);
@@ -45,14 +55,17 @@ const request = async (endpoint, options = {}) => {
     body,
   };
 
+  // Loại bỏ thuộc tính params tùy biến vì fetch chuẩn không sử dụng trường này
   delete config.params;
 
   const response = await fetch(url.toString(), config);
 
+  // Phản hồi 204 No Content không có nội dung trả về
   if (response.status === 204) {
     return null;
   }
 
+  // Phân tích nội dung phản hồi theo kiểu dữ liệu JSON hoặc văn bản thuần
   let data = null;
   const contentType = response.headers.get('content-type');
   if (contentType && contentType.includes('application/json')) {
@@ -61,6 +74,7 @@ const request = async (endpoint, options = {}) => {
     data = await response.text();
   }
 
+  // Nếu mã trạng thái HTTP không nằm trong nhóm thành công (2xx) thì ném đối tượng Error kèm status và payload
   if (!response.ok) {
     const errorMsg =
       (data && typeof data === 'object' && (data.message || data.error)) ||
@@ -74,6 +88,7 @@ const request = async (endpoint, options = {}) => {
   return data;
 };
 
+// Các hàm tiện ích bọc sẵn phương thức HTTP cơ bản
 const get = (endpoint, params = {}, options = {}) => {
   return request(endpoint, { ...options, method: 'GET', params });
 };
@@ -94,6 +109,7 @@ const del = (endpoint, options = {}) => {
   return request(endpoint, { ...options, method: 'DELETE' });
 };
 
+// Đối tượng API gom nhóm toàn bộ endpoint theo từng phân hệ chức năng
 export const api = {
   get,
   post,
@@ -104,7 +120,7 @@ export const api = {
   getAuthToken,
   setAuthToken,
 
-  // Auth endpoints
+  // Nhóm API xác thực, tài khoản và hồ sơ cá nhân
   auth: {
     login: (email, matKhau) => post('/auth/login', { email, matKhau }),
     register: (payload) => post('/auth/register', payload),
@@ -113,6 +129,7 @@ export const api = {
     updatePreferences: (maLoaiHinhList) => put('/auth/preferences', { maLoaiHinhList }),
     updateProfile: (payload) => put('/auth/profile', payload),
     changePassword: (payload) => put('/auth/password', payload),
+    // Tải lên ảnh đại diện mới dưới dạng multipart/form-data
     uploadAvatar: (file) => {
       const formData = new FormData();
       formData.append('avatar', file);
@@ -120,7 +137,7 @@ export const api = {
     },
   },
 
-  // Locations & Categories
+  // Nhóm API địa danh, thời tiết và danh mục dùng chung (loại hình, tiện nghi, hoạt động)
   locations: {
     getAll: (params) => get('/locations', params),
     getById: (id) => get(`/locations/${id}`),
@@ -130,7 +147,7 @@ export const api = {
     getActivities: () => get('/activities'),
   },
 
-  // Attractions
+  // Nhóm API địa điểm tham quan và đánh giá của người dùng
   attractions: {
     getAll: (params) => get('/attractions', params),
     getById: (id) => get(`/attractions/${id}`),
@@ -142,7 +159,7 @@ export const api = {
       del(reviewId ? `/attractions/${id}/reviews/${reviewId}` : `/attractions/${id}/reviews`),
   },
 
-  // Hotels
+  // Nhóm API khách sạn và đánh giá của người dùng
   hotels: {
     getAll: (params) => get('/hotels', params),
     getById: (id) => get(`/hotels/${id}`),
@@ -154,7 +171,7 @@ export const api = {
       del(reviewId ? `/hotels/${id}/reviews/${reviewId}` : `/hotels/${id}/reviews`),
   },
 
-  // AI Prediction
+  // Nhóm API nhận diện địa danh du lịch từ hình ảnh bằng mô hình AI
   ai: {
     predict: (file) => {
       const formData = new FormData();
@@ -163,7 +180,7 @@ export const api = {
     },
   },
 
-  // Wishlist & History
+  // Nhóm API danh sách yêu thích và lịch sử nhận diện AI của người dùng
   wishlist: {
     get: () => get('/wishlist'),
     toggle: (payload) => post('/wishlist/toggle', payload),
@@ -177,7 +194,7 @@ export const api = {
     updateNote: (id, ghiChu) => patch(`/history/${id}/note`, { ghiChu }),
   },
 
-  // Admin
+  // Nhóm API quản trị hệ thống dành riêng cho vai trò Admin
   admin: {
     getStats: () => get('/admin/stats'),
     getUsers: (params) => get('/admin/users', params),
@@ -200,16 +217,19 @@ export const api = {
     createActivity: (data) => post('/admin/activities', data),
     updateActivity: (id, data) => put(`/admin/activities/${id}`, data),
     deleteActivity: (id) => del(`/admin/activities/${id}`),
+    // Tải ảnh chung cho địa điểm tham quan và khách sạn
     uploadImage: (file) => {
       const formData = new FormData();
       formData.append('image', file);
       return post('/admin/upload', formData);
     },
+    // Tải ảnh riêng cho địa danh du lịch
     uploadLocationImage: (file) => {
       const formData = new FormData();
       formData.append('image', file);
       return post('/admin/locations/upload-image', formData);
     },
+    // Dọn dẹp các tệp ảnh địa danh không còn được tham chiếu trên máy chủ
     cleanupLocationImages: () => post('/admin/locations/cleanup-images'),
   },
 };

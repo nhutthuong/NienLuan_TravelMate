@@ -1,3 +1,4 @@
+// Tab quản lý danh sách khách sạn và cơ sở lưu trú kèm tìm kiếm đa trường, lọc theo địa danh gốc và phân trang
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Search,
@@ -16,6 +17,7 @@ import {
   Building2,
 } from 'lucide-react';
 
+// Tạo mảng số trang hiển thị kèm dấu rút gọn '...' khi tổng số trang lớn hơn 7
 const getPageNumbers = (current, total) => {
   if (total <= 7) {
     return Array.from({ length: total }, (_, i) => i + 1);
@@ -38,14 +40,16 @@ const ServicesTab = ({
   onOpenEdit,
   onDelete,
 }) => {
+  // Trạng thái phân trang và bộ lọc địa danh gốc
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(8);
   const [selectedLocation, setSelectedLocation] = useState('all');
 
-  // Danh sách các tùy chọn địa danh gốc
+  // Tổng hợp danh sách tùy chọn địa danh gốc và sắp xếp theo bảng chữ cái tiếng Việt
   const locationOptions = useMemo(() => {
     const map = new Map();
 
+    // 1. Nạp trước từ danh sách địa danh gốc
     if (Array.isArray(destinations) && destinations.length > 0) {
       destinations.forEach((d) => {
         const dId = String(d.id || d.maDiaDiem || '');
@@ -56,6 +60,7 @@ const ServicesTab = ({
       });
     }
 
+    // 2. Bổ sung thêm địa danh phát sinh từ dữ liệu khách sạn nếu chưa có trong destinations
     services.forEach((s) => {
       const locId = String(s.locationId || '');
       const locName = s.locationName || locId;
@@ -67,7 +72,7 @@ const ServicesTab = ({
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   }, [destinations, services]);
 
-  // Đếm số lượng khách sạn theo từng địa danh
+  // Đếm số lượng khách sạn theo cả mã lẫn tên địa danh để hiển thị trong bộ lọc
   const locationCounts = useMemo(() => {
     const counts = {};
     services.forEach((s) => {
@@ -79,17 +84,18 @@ const ServicesTab = ({
     return counts;
   }, [services]);
 
-  // Tên địa danh đang lọc
+  // Lấy tên địa danh đang lọc để hiển thị trên thẻ trạng thái bộ lọc
   const activeLocationName = useMemo(() => {
     if (selectedLocation === 'all') return '';
     const target = locationOptions.find((o) => o.id === selectedLocation);
     return target ? target.name : selectedLocation;
   }, [selectedLocation, locationOptions]);
 
-  // Lọc dữ liệu theo địa danh và từ khóa tìm kiếm
+  // Lọc danh sách khách sạn theo địa danh gốc và từ khóa tìm kiếm trên nhiều trường
   const filteredServices = useMemo(() => {
     let result = services;
 
+    // Bước 1: Lọc theo địa danh gốc nếu người dùng chọn cụ thể
     if (selectedLocation !== 'all') {
       result = result.filter((item) => {
         const matchId = String(item.locationId) === String(selectedLocation);
@@ -99,6 +105,7 @@ const ServicesTab = ({
       });
     }
 
+    // Bước 2: Lọc theo từ khóa trên tên, địa danh, địa chỉ, điểm nổi bật, thẻ sở thích và tiện ích cốt lõi
     if (searchQuery && searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
       result = result.filter((item) => {
@@ -115,12 +122,12 @@ const ServicesTab = ({
     return result;
   }, [services, selectedLocation, searchQuery, locationOptions]);
 
-  // Reset về trang 1 khi thay đổi bộ lọc
+  // Tự động quay về trang 1 khi thay đổi từ khóa, địa danh lọc hoặc số mục mỗi trang
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, selectedLocation, itemsPerPage]);
 
-  // Phân trang
+  // Tính toán chỉ số phân trang và cắt lát dữ liệu cho trang hiện tại
   const totalItems = filteredServices.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -130,10 +137,10 @@ const ServicesTab = ({
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col">
-      {/* Header Bar & Bộ lọc */}
+      {/* Thanh công cụ tìm kiếm, lọc theo địa danh gốc và nút thêm khách sạn */}
       <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 bg-white">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-          {/* Ô tìm kiếm */}
+          {/* Ô tìm kiếm từ khóa kèm nút xóa nhanh */}
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
             <input
@@ -181,7 +188,7 @@ const ServicesTab = ({
           </div>
         </div>
 
-        {/* Nút thêm mới */}
+        {/* Nút mở modal thêm khách sạn mới */}
         <div className="flex items-center gap-2 self-end sm:self-auto">
           <button
             type="button"
@@ -194,7 +201,7 @@ const ServicesTab = ({
         </div>
       </div>
 
-      {/* Thông tin số lượng & Bộ lọc đang kích hoạt */}
+      {/* Thanh hiển thị số lượng kết quả và các thẻ bộ lọc đang kích hoạt */}
       {(selectedLocation !== 'all' || searchQuery) && (
         <div className="px-5 py-2.5 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
           <div className="flex items-center gap-2 flex-wrap">
@@ -237,7 +244,7 @@ const ServicesTab = ({
         </div>
       )}
 
-      {/* Bảng danh sách khách sạn - Vừa khít khung hình, không cuộn ngang */}
+      {/* Bảng danh sách khách sạn */}
       <div className="w-full overflow-x-auto">
         <table className="w-full text-left text-sm text-slate-600">
           <thead className="bg-slate-50/80 border-b border-slate-100 text-xs font-bold text-slate-500 uppercase tracking-wider">
@@ -278,6 +285,7 @@ const ServicesTab = ({
               </tr>
             ) : (
               currentServices.map((service) => {
+                // Tự động phân loại nhóm cơ sở lưu trú dựa trên tên gọi
                 const lowerName = (service.name || '').toLowerCase();
                 const accommodationGroup = lowerName.includes('resort')
                   ? 'Resort'
@@ -288,7 +296,7 @@ const ServicesTab = ({
                   : 'Khách sạn';
                 return (
                   <tr key={service.id} className="hover:bg-slate-50/70 transition-colors">
-                    {/* Mã ID & Phân loại badge */}
+                    {/* Mã định danh và nhãn nhóm cơ sở lưu trú */}
                     <td className="py-3 px-2.5 sm:px-3 whitespace-nowrap w-20">
                       <div className="flex flex-col gap-1 items-start">
                         <span className="font-mono text-xs font-bold text-slate-700">
@@ -301,7 +309,7 @@ const ServicesTab = ({
                       </div>
                     </td>
 
-                    {/* Khách sạn & Đánh giá */}
+                    {/* Ảnh đại diện, tên khách sạn, hạng sao, điểm nổi bật và địa chỉ */}
                     <td className="py-3 px-2.5 sm:px-3 max-w-[300px] xl:max-w-[360px]">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-11 h-11 min-w-[44px] min-h-[44px] max-w-[44px] max-h-[44px] rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shadow-xs shrink-0">
@@ -339,7 +347,7 @@ const ServicesTab = ({
                       </div>
                     </td>
 
-                    {/* Thuộc địa danh */}
+                    {/* Địa danh gốc (bấm trực tiếp để lọc nhanh theo địa danh) */}
                     <td className="py-3 px-2.5 sm:px-3 font-semibold text-slate-700 whitespace-nowrap">
                       {service.locationName ? (
                         <button
@@ -356,7 +364,7 @@ const ServicesTab = ({
                       )}
                     </td>
 
-                    {/* Giá phòng tham khảo */}
+                    {/* Giá phòng tham khảo và đơn vị tính */}
                     <td className="py-3 px-2.5 sm:px-3 whitespace-nowrap">
                       <div className="font-bold text-sky-700 text-sm">
                         {service.price}
@@ -366,7 +374,7 @@ const ServicesTab = ({
                       </div>
                     </td>
 
-                    {/* Chuyển hướng OTA Affiliate */}
+                    {/* Liên kết đặt phòng đối tác OTA */}
                     <td className="py-3 px-2.5 sm:px-3 whitespace-nowrap">
                       {service.affiliateUrl ? (
                         <a
@@ -384,7 +392,7 @@ const ServicesTab = ({
                       )}
                     </td>
 
-                    {/* Thao tác */}
+                    {/* Nhóm nút thao tác chỉnh sửa và xóa */}
                     <td className="py-3 px-2.5 sm:px-3 text-right whitespace-nowrap w-20">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
@@ -413,9 +421,9 @@ const ServicesTab = ({
         </table>
       </div>
 
-      {/* Footer / Phân trang hỗ trợ bởi Tailwind CSS - Đồng bộ 100% với tab Điểm check-in */}
+      {/* Thanh chân bảng: thông tin hiển thị, chọn số mục mỗi trang và điều hướng phân trang */}
       <div className="p-4 sm:p-5 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-4 mt-auto">
-        {/* Thông tin số lượng hiển thị & Chọn số phần tử trên 1 trang */}
+        {/* Thông tin khoảng bản ghi đang xem và bộ chọn số dòng trên mỗi trang */}
         <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs text-slate-500">
           <div>
             Hiển thị{' '}
@@ -450,7 +458,7 @@ const ServicesTab = ({
           </div>
         </div>
 
-        {/* Các nút chuyển trang (Trang trước, 1, 2, 3..., Trang sau) */}
+        {/* Các nút chuyển trang (Trang đầu, Trang trước, số trang, Trang sau, Trang cuối) */}
         {totalPages > 1 && (
           <div className="flex items-center gap-1">
             {/* Về trang đầu */}

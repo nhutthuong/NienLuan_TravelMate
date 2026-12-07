@@ -1,8 +1,12 @@
+// Modal cho phép người dùng chọn hoặc cập nhật sở thích du lịch
+// nhằm cá nhân hóa danh sách gợi ý điểm đến và khách sạn trên TravelMate
 import React, { useState, useEffect } from 'react';
 import { X, Sparkles, Check, Compass, Trees, Landmark, Palmtree, Mountain, Waves, UtensilsCrossed, Church, Award, Leaf } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
+// Danh sách các loại hình du lịch mặc định kèm biểu tượng và mô tả ngắn,
+// dùng làm dữ liệu dự phòng khi chưa tải được danh mục từ máy chủ
 const DEFAULT_CATEGORIES = [
   { maLoaiHinh: 'LH0001', ten: 'Thiên nhiên', icon: Trees, desc: 'Núi non, vịnh biển, sinh thái tự nhiên' },
   { maLoaiHinh: 'LH0002', ten: 'Văn hóa', icon: Landmark, desc: 'Lễ hội, phong tục, làng nghề truyền thống' },
@@ -18,13 +22,18 @@ const DEFAULT_CATEGORIES = [
 ];
 
 const PreferencesModal = ({ isOpen, onClose, zIndex = 'z-[70]' }) => {
+  // Lấy thông tin người dùng hiện tại và hàm cập nhật sở thích từ AuthContext
   const { user, updatePreferences } = useAuth();
+  // Danh sách mã loại hình đang được chọn
   const [selected, setSelected] = useState([]);
+  // Danh sách toàn bộ loại hình du lịch hiển thị trong modal
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
+  // Trạng thái đang gửi yêu cầu lưu và các thông báo phản hồi
   const [isSaving, setIsSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
+  // Đồng bộ lại các sở thích đã lưu của người dùng mỗi khi modal được mở hoặc dữ liệu user thay đổi
   useEffect(() => {
     if (user?.soThich) {
       setSelected(user.soThich);
@@ -33,6 +42,7 @@ const PreferencesModal = ({ isOpen, onClose, zIndex = 'z-[70]' }) => {
     }
   }, [user, isOpen]);
 
+  // Tải danh sách loại hình du lịch mới nhất từ backend khi mở modal và ghép thêm biểu tượng tương ứng
   useEffect(() => {
     const fetchCats = async () => {
       try {
@@ -50,7 +60,7 @@ const PreferencesModal = ({ isOpen, onClose, zIndex = 'z-[70]' }) => {
           setCategories(merged);
         }
       } catch (_err) {
-        // Fallback to DEFAULT_CATEGORIES
+        // Nếu gọi API thất bại, giữ nguyên danh sách dự phòng DEFAULT_CATEGORIES
       }
     };
     if (isOpen) {
@@ -58,14 +68,17 @@ const PreferencesModal = ({ isOpen, onClose, zIndex = 'z-[70]' }) => {
     }
   }, [isOpen]);
 
+  // Không render giao diện modal khi đang ở trạng thái đóng
   if (!isOpen) return null;
 
+  // Bật hoặc tắt trạng thái chọn của một loại hình du lịch
   const toggleCategory = (maLoaiHinh) => {
     setSelected((prev) =>
       prev.includes(maLoaiHinh) ? prev.filter((id) => id !== maLoaiHinh) : [...prev, maLoaiHinh]
     );
   };
 
+  // Gửi danh sách sở thích đã chọn lên máy chủ, báo thành công và tự đóng modal sau một khoảng ngắn
   const handleSave = async () => {
     setIsSaving(true);
     setErrorMsg('');
@@ -86,8 +99,9 @@ const PreferencesModal = ({ isOpen, onClose, zIndex = 'z-[70]' }) => {
 
   return (
     <div className={`fixed inset-0 ${zIndex} flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn`}>
+      {/* Khung hộp thoại chính căn giữa màn hình */}
       <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-slate-100 relative max-h-[90vh] flex flex-col">
-        {/* Header */}
+        {/* Phần đầu modal: huy hiệu, tiêu đề và mô tả tùy biến theo người dùng mới hay đã có sở thích */}
         <div className="flex items-start justify-between pb-4 border-b border-slate-100">
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-xs font-semibold text-sky-700 border border-sky-100 mb-2">
@@ -111,13 +125,15 @@ const PreferencesModal = ({ isOpen, onClose, zIndex = 'z-[70]' }) => {
           </button>
         </div>
 
-        {/* Content */}
+        {/* Phần thân modal có thể cuộn: hiển thị thông báo kết quả và lưới chọn loại hình du lịch */}
         <div className="overflow-y-auto py-5 space-y-3 flex-1 pr-1">
+          {/* Thông báo lỗi khi cập nhật thất bại */}
           {errorMsg && (
             <div className="p-3 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl">
               {errorMsg}
             </div>
           )}
+          {/* Thông báo lưu sở thích thành công */}
           {successMsg && (
             <div className="p-3 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2">
               <Check size={16} />
@@ -125,6 +141,7 @@ const PreferencesModal = ({ isOpen, onClose, zIndex = 'z-[70]' }) => {
             </div>
           )}
 
+          {/* Lưới các thẻ loại hình du lịch để người dùng nhấn chọn hoặc bỏ chọn */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {categories.map((cat) => {
               const isChecked = selected.includes(cat.maLoaiHinh);
@@ -164,7 +181,7 @@ const PreferencesModal = ({ isOpen, onClose, zIndex = 'z-[70]' }) => {
           </div>
         </div>
 
-        {/* Footer */}
+        {/* Phần chân modal: nút bỏ qua/đóng và nút lưu danh sách sở thích */}
         <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
           <button
             type="button"

@@ -4,34 +4,42 @@ import { Mail, Lock, Eye, EyeOff, ArrowRight, ShieldCheck, Sparkles, CheckCircle
 import { useAuth } from '../context/AuthContext';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 
+// Trang Đăng nhập: cho phép người dùng xác thực bằng Email/Mật khẩu hoặc Google OAuth2,
+// đồng thời hỗ trợ ghi nhớ email và tự động điều hướng theo vai trò tài khoản.
 const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
 
+  // State bật/tắt hiển thị mật khẩu và lưu dữ liệu form (tự điền email đã ghi nhớ từ localStorage nếu có)
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     email: localStorage.getItem('remember_email') || '',
     password: '',
     rememberMe: Boolean(localStorage.getItem('remember_email')),
   });
+  // State quản lý trạng thái đang gửi yêu cầu, thông báo lỗi/thông tin chung và lỗi từng trường
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg] = useState(location.state?.message || '');
   const [errors, setErrors] = useState({});
 
+  // Đường dẫn trang trước đó để quay lại sau khi đăng nhập thành công (mặc định là Trang chủ)
   const from = location.state?.from?.pathname || '/';
 
+  // Kiểm tra dữ liệu đầu vào trước khi gửi yêu cầu đăng nhập
   const validate = () => {
     const newErrors = {};
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+    // Kiểm tra email không được để trống và phải đúng định dạng cơ bản
     if (!formData.email.trim()) {
       newErrors.email = 'Vui lòng nhập địa chỉ email';
     } else if (!emailRegex.test(formData.email.trim())) {
       newErrors.email = 'Định dạng email không hợp lệ (ví dụ: nguyenvana@gmail.com)';
     }
 
+    // Kiểm tra mật khẩu không rỗng và đạt độ dài tối thiểu 6 ký tự
     if (!formData.password) {
       newErrors.password = 'Vui lòng nhập mật khẩu';
     } else if (formData.password.length < 6) {
@@ -42,6 +50,7 @@ const Login = () => {
     return Object.keys(newErrors).length === 0;
   };
 
+  // Xử lý gửi biểu mẫu đăng nhập bằng Email và Mật khẩu
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
@@ -55,12 +64,14 @@ const Login = () => {
     try {
       const res = await login(formData.email.trim(), formData.password);
 
+      // Lưu hoặc xóa email trong localStorage tùy theo lựa chọn "Ghi nhớ đăng nhập"
       if (formData.rememberMe) {
         localStorage.setItem('remember_email', formData.email.trim());
       } else {
         localStorage.removeItem('remember_email');
       }
 
+      // Tài khoản Quản trị viên đi thẳng vào trang quản trị, người dùng thường quay về trang trước đó
       const isAdminAccount = res?.user?.vaiTro === 'Admin';
       navigate(isAdminAccount ? '/admin' : from, { replace: true });
     } catch (err) {
@@ -70,6 +81,7 @@ const Login = () => {
     }
   };
 
+  // Xử lý khi đăng nhập bằng Google OAuth2 thành công
   const handleGoogleSuccess = useCallback((res) => {
     if (res.accountLinked) {
       alert('Tài khoản đã được liên kết với Google. Từ nay vui lòng đăng nhập bằng Google.');
@@ -78,6 +90,7 @@ const Login = () => {
     navigate(isAdminAccount ? '/admin' : from, { replace: true });
   }, [navigate, from]);
 
+  // Hiển thị thông báo lỗi nếu quá trình xác thực Google thất bại
   const handleGoogleError = useCallback((err) => {
     setErrorMsg(err.message || 'Xác thực Google thất bại');
   }, []);
@@ -85,11 +98,13 @@ const Login = () => {
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4 sm:px-6 pt-20 pb-4 font-sans">
       <div className="max-w-4xl lg:max-w-5xl w-full bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden grid grid-cols-1 lg:grid-cols-12 my-auto">
-        {/* Left Side: Brand Accent */}
+        {/* Cột bên trái: Khu vực nhận diện thương hiệu và giới thiệu lợi ích tài khoản */}
         <div className="lg:col-span-5 bg-gradient-to-br from-sky-700 via-sky-600 to-cyan-600 p-6 sm:p-8 lg:p-10 text-white flex flex-col justify-between relative overflow-hidden">
+          {/* Hiệu ứng đốm sáng mờ trang trí ở hai góc nền */}
           <div className="absolute -top-20 -left-20 w-60 h-60 bg-white/10 rounded-full blur-2xl pointer-events-none" />
           <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-cyan-400/20 rounded-full blur-xl pointer-events-none" />
 
+          {/* Logo thương hiệu và lời chào mừng */}
           <div className="relative z-10">
             <Link to="/" className="inline-flex items-center gap-2.5 text-white hover:text-sky-100 transition-colors group">
               <img src="/traveler_filled_white.png" alt="TravelMate" className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-sm transition-transform duration-300 group-hover:scale-105" />
@@ -109,6 +124,7 @@ const Login = () => {
             </div>
           </div>
 
+          {/* Danh sách các tiện ích nổi bật dành cho thành viên */}
           <div className="relative z-10 space-y-2.5 my-5 sm:my-6">
             <div className="flex items-center gap-3 text-xs sm:text-sm text-sky-50">
               <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center shrink-0">
@@ -130,15 +146,17 @@ const Login = () => {
             </div>
           </div>
 
+          {/* Thông tin tiêu chuẩn bảo mật ở chân cột trái */}
           <div className="relative z-10 pt-3 border-t border-white/15 flex items-center gap-2 text-xs text-sky-100/80">
             <ShieldCheck size={15} className="text-sky-200" />
             <span>Xác thực chuẩn Token JWT &amp; Google OAuth2</span>
           </div>
         </div>
 
-        {/* Right Side: Login Form */}
+        {/* Cột bên phải: Khu vực biểu mẫu đăng nhập */}
         <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-center">
           <div className="max-w-md w-full mx-auto">
+            {/* Tiêu đề biểu mẫu */}
             <div className="mb-4 sm:mb-5">
               <h1 className="text-xl sm:text-2xl font-bold font-heading text-slate-800">
                 Đăng nhập tài khoản
@@ -148,7 +166,7 @@ const Login = () => {
               </p>
             </div>
 
-            {/* Error & Info Alerts */}
+            {/* Khung hiển thị thông báo lỗi hoặc thông báo chuyển hướng */}
             {errorMsg && (
               <div className="mb-3.5 p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2 text-rose-700 text-xs sm:text-sm">
                 <AlertCircle size={16} className="shrink-0 mt-0.5" />
@@ -162,7 +180,7 @@ const Login = () => {
               </div>
             )}
 
-            {/* Google OAuth Button */}
+            {/* Nút đăng nhập nhanh bằng tài khoản Google */}
             <div className="mb-3.5">
               <GoogleSignInButton
                 text="signin_with"
@@ -171,7 +189,7 @@ const Login = () => {
               />
             </div>
 
-            {/* Divider */}
+            {/* Đường ngăn cách giữa đăng nhập Google và đăng nhập Email */}
             <div className="relative flex items-center justify-center my-3.5">
               <div className="flex-1 border-t border-slate-200" />
               <span className="px-3 text-[11px] font-medium text-slate-400 uppercase tracking-wider whitespace-nowrap shrink-0">
@@ -180,8 +198,9 @@ const Login = () => {
               <div className="flex-1 border-t border-slate-200" />
             </div>
 
-            {/* Email/Password Form */}
+            {/* Biểu mẫu đăng nhập bằng Email và Mật khẩu (tắt kiểm tra mặc định của trình duyệt để dùng validate tùy chỉnh) */}
             <form onSubmit={handleSubmit} noValidate className="space-y-3">
+              {/* Trường nhập địa chỉ Email */}
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Địa chỉ Email
@@ -216,6 +235,7 @@ const Login = () => {
                 )}
               </div>
 
+              {/* Trường nhập mật khẩu kèm nút ẩn/hiện */}
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider">
@@ -259,6 +279,7 @@ const Login = () => {
                 )}
               </div>
 
+              {/* Tùy chọn ghi nhớ địa chỉ email cho lần đăng nhập tiếp theo */}
               <div className="flex items-center justify-between pt-0.5">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -271,6 +292,7 @@ const Login = () => {
                 </label>
               </div>
 
+              {/* Nút gửi biểu mẫu đăng nhập */}
               <button
                 type="submit"
                 disabled={isLoading}
@@ -287,6 +309,7 @@ const Login = () => {
               </button>
             </form>
 
+            {/* Liên kết chuyển sang trang đăng ký cho người dùng mới */}
             <p className="mt-4 sm:mt-5 text-center text-xs sm:text-sm text-slate-600">
               Chưa có tài khoản?{' '}
               <Link to="/register" className="text-primary font-bold hover:underline">

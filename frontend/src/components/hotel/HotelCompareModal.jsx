@@ -20,11 +20,13 @@ import {
 import api from '../../services/api';
 import { renderAmenityIcon, suggestAmenityIcon } from '../../utils/amenityIcons';
 
+// Định dạng giá tiền sang định dạng VND, trả về "Liên hệ" nếu chưa có mức giá hợp lệ
 const formatCurrency = (amount) => {
   if (!amount || Number(amount) <= 0) return 'Liên hệ';
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
 };
 
+// Chuẩn hóa danh sách tiện nghi (dạng chuỗi hoặc đối tượng) về cấu trúc thống nhất kèm key, icon và ghi chú
 const normalizeAmenities = (rawList) => {
   if (!Array.isArray(rawList)) return [];
   return rawList
@@ -54,6 +56,7 @@ const normalizeAmenities = (rawList) => {
     .filter(Boolean);
 };
 
+// Chuẩn hóa danh sách loại hình du lịch về mảng chuỗi tên đã loại bỏ khoảng trắng thừa
 const normalizeCategories = (rawList) => {
   if (!Array.isArray(rawList)) return [];
   return rawList
@@ -61,6 +64,7 @@ const normalizeCategories = (rawList) => {
     .filter(Boolean);
 };
 
+// Modal bảng so sánh trực quan các khách sạn theo cột: giá, hạng sao, đánh giá, địa chỉ và ma trận tiện ích
 const HotelCompareModal = ({
   isOpen = false,
   hotels = [],
@@ -68,16 +72,19 @@ const HotelCompareModal = ({
   onRemoveHotel,
 }) => {
   const navigate = useNavigate();
+  // Lưu cache thông tin chi tiết khách sạn tải từ API theo mã khách sạn
   const [detailedMap, setDetailedMap] = useState({});
   const [loadingDetails, setLoadingDetails] = useState(false);
+  // Trạng thái lọc chỉ hiển thị các tiện ích khác nhau giữa những khách sạn đang so sánh
   const [onlyDifferences, setOnlyDifferences] = useState(false);
 
+  // Chuỗi khóa định danh danh sách mã khách sạn để kích hoạt effect tải bổ sung khi danh sách thay đổi
   const hotelIdsKey = useMemo(
     () => hotels.map((h) => h.maKhachSan).join(','),
     [hotels]
   );
 
-  // Lock page scroll & listen for Escape
+  // Khóa cuộn trang nền và lắng nghe phím Escape để đóng modal
   useEffect(() => {
     if (!isOpen) return undefined;
     const prevOverflow = document.body.style.overflow;
@@ -94,7 +101,7 @@ const HotelCompareModal = ({
     };
   }, [isOpen, onClose]);
 
-  // Fetch full details (amenities with icons/notes, exact rating/review count, description)
+  // Tải thông tin chi tiết (tiện ích kèm icon/ghi chú, điểm đánh giá, mô tả) cho những khách sạn chưa có trong cache
   useEffect(() => {
     if (!isOpen || hotels.length === 0) return undefined;
 
@@ -128,6 +135,7 @@ const HotelCompareModal = ({
     };
   }, [isOpen, hotelIdsKey]);
 
+  // Gộp dữ liệu cơ bản với dữ liệu chi tiết vừa tải và tạo bảng tra cứu tiện ích (amenityLookup) cho từng khách sạn
   const mergedHotels = useMemo(() => {
     return hotels.map((base) => {
       const detail = detailedMap[base.maKhachSan];
@@ -160,7 +168,7 @@ const HotelCompareModal = ({
     });
   }, [hotels, detailedMap]);
 
-  // Compute highlights (lowest price & highest rating)
+  // Xác định giá thấp nhất và điểm đánh giá cao nhất để gắn nhãn nổi bật (chỉ gắn khi các khách sạn có sự chênh lệch)
   const { lowestPrice, highestRating } = useMemo(() => {
     const validPrices = mergedHotels
       .map((h) => h.giaThamKhao)
@@ -180,7 +188,7 @@ const HotelCompareModal = ({
     };
   }, [mergedHotels]);
 
-  // Build unified amenity matrix
+  // Tổng hợp danh sách tiện nghi hợp nhất của tất cả khách sạn để dựng ma trận so sánh
   const allAmenities = useMemo(() => {
     const map = new Map();
     mergedHotels.forEach((hotel) => {
@@ -198,14 +206,17 @@ const HotelCompareModal = ({
     const list = Array.from(map.values());
     if (!onlyDifferences) return list;
 
+    // Khi bật chế độ "Chỉ hiện điểm khác biệt", bỏ qua tiện ích mà tất cả khách sạn đều có
     return list.filter((am) => {
       const count = mergedHotels.filter((h) => Boolean(h.amenityLookup[am.key])).length;
       return count > 0 && count < mergedHotels.length;
     });
   }, [mergedHotels, onlyDifferences]);
 
+  // Chỉ hiển thị modal khi đang mở và có từ 2 khách sạn trở lên
   if (!isOpen || mergedHotels.length < 2) return null;
 
+  // Đóng modal và chuyển hướng sang trang chi tiết của khách sạn được chọn
   const handleViewDetail = (hotelId) => {
     onClose();
     navigate(`/service/hotel/${hotelId}`);
@@ -225,7 +236,7 @@ const HotelCompareModal = ({
         className="bg-white rounded-3xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Modal Header */}
+        {/* Phần tiêu đề đầu modal gồm số lượng lựa chọn, nút lọc điểm khác biệt và nút đóng */}
         <div className="px-5 sm:px-7 py-4 border-b border-slate-200 bg-slate-50/90 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
@@ -247,6 +258,7 @@ const HotelCompareModal = ({
           </div>
 
           <div className="flex items-center gap-2.5">
+            {/* Nút bật/tắt chế độ chỉ hiển thị các tiện ích khác nhau */}
             <button
               type="button"
               onClick={() => setOnlyDifferences((prev) => !prev)}
@@ -272,8 +284,9 @@ const HotelCompareModal = ({
           </div>
         </div>
 
-        {/* Scrollable Table Container */}
+        {/* Vùng bảng so sánh có thanh cuộn dọc và ngang */}
         <div className="flex-1 overflow-auto">
+          {/* Thanh thông báo trạng thái đang tải đồng bộ thông tin chi tiết từ máy chủ */}
           {loadingDetails && (
             <div className="flex items-center justify-center gap-2 py-2 bg-sky-50 border-b border-sky-100 text-xs font-semibold text-sky-700">
               <Loader2 size={14} className="animate-spin" />
@@ -290,7 +303,7 @@ const HotelCompareModal = ({
                 ))}
               </colgroup>
 
-              {/* Sticky Hotel Cards Header Row */}
+              {/* Hàng tiêu đề cố định trên cùng hiển thị ảnh, địa danh, nút gỡ và tên từng khách sạn */}
               <thead className="sticky top-0 z-20 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.06)]">
                 <tr className="border-b border-slate-200">
                   <th className="p-4 text-left align-bottom bg-slate-50/90 border-r border-slate-200">
@@ -348,7 +361,7 @@ const HotelCompareModal = ({
               </thead>
 
               <tbody className="divide-y divide-slate-200 text-sm">
-                {/* 1. Reference Price */}
+                {/* 1. Hàng so sánh giá phòng tham khảo (gắn nhãn "Giá tốt nhất" cho mức giá thấp nhất) */}
                 <tr className="bg-sky-50/30">
                   <td className="p-4 font-bold text-slate-700 bg-slate-50/70 border-r border-slate-200">
                     Giá tham khảo
@@ -381,7 +394,7 @@ const HotelCompareModal = ({
                   })}
                 </tr>
 
-                {/* 2. Star Standard */}
+                {/* 2. Hàng so sánh tiêu chuẩn hạng sao */}
                 <tr>
                   <td className="p-4 font-bold text-slate-700 bg-slate-50/70 border-r border-slate-200">
                     Tiêu chuẩn sao
@@ -420,7 +433,7 @@ const HotelCompareModal = ({
                   })}
                 </tr>
 
-                {/* 3. Community Rating */}
+                {/* 3. Hàng so sánh điểm đánh giá khách hàng (gắn nhãn cho điểm cao nhất) */}
                 <tr>
                   <td className="p-4 font-bold text-slate-700 bg-slate-50/70 border-r border-slate-200">
                     Đánh giá khách hàng
@@ -461,7 +474,7 @@ const HotelCompareModal = ({
                   })}
                 </tr>
 
-                {/* 4. Address */}
+                {/* 4. Hàng so sánh địa chỉ */}
                 <tr>
                   <td className="p-4 font-bold text-slate-700 bg-slate-50/70 border-r border-slate-200">
                     Địa chỉ
@@ -479,7 +492,7 @@ const HotelCompareModal = ({
                   ))}
                 </tr>
 
-                {/* 5. Highlight */}
+                {/* 5. Hàng so sánh điểm nổi bật hoặc đoạn mô tả ngắn */}
                 <tr>
                   <td className="p-4 font-bold text-slate-700 bg-slate-50/70 border-r border-slate-200">
                     Điểm nổi bật
@@ -503,7 +516,7 @@ const HotelCompareModal = ({
                   ))}
                 </tr>
 
-                {/* 6. Tourism Categories */}
+                {/* 6. Hàng so sánh các loại hình du lịch liên quan */}
                 <tr>
                   <td className="p-4 font-bold text-slate-700 bg-slate-50/70 border-r border-slate-200">
                     Loại hình du lịch
@@ -531,7 +544,7 @@ const HotelCompareModal = ({
                   ))}
                 </tr>
 
-                {/* 7. Resort Amenities Section Banner */}
+                {/* 7. Thanh tiêu đề phân khu ma trận so sánh tiện ích nghỉ dưỡng */}
                 <tr className="bg-slate-100/90">
                   <td
                     colSpan={colCount + 1}
@@ -551,7 +564,7 @@ const HotelCompareModal = ({
                   </td>
                 </tr>
 
-                {/* Amenity Total Summary Row */}
+                {/* Hàng tổng hợp tổng số tiện ích của từng khách sạn */}
                 <tr className="bg-slate-50/50">
                   <td className="p-3.5 font-bold text-slate-700 bg-slate-50/80 border-r border-slate-200 text-xs sm:text-sm">
                     Tổng số tiện ích
@@ -566,7 +579,7 @@ const HotelCompareModal = ({
                   ))}
                 </tr>
 
-                {/* Amenity Matrix Rows */}
+                {/* Các hàng đối chiếu chi tiết từng tiện ích giữa các khách sạn */}
                 {allAmenities.length > 0 ? (
                   allAmenities.map((am) => (
                     <tr key={am.key} className="hover:bg-sky-50/20 transition-colors">
@@ -614,7 +627,7 @@ const HotelCompareModal = ({
                   </tr>
                 )}
 
-                {/* 8. Action Buttons Row */}
+                {/* 8. Hàng nút thao tác cuối bảng: xem chi tiết và đặt phòng trực tuyến */}
                 <tr className="bg-slate-50/80">
                   <td className="p-4 font-bold text-slate-700 border-r border-slate-200">
                     Thao tác
@@ -657,6 +670,7 @@ const HotelCompareModal = ({
     </div>
   );
 
+  // Render modal trực tiếp vào document.body bằng Portal để nổi phủ toàn màn hình
   return createPortal(modalContent, document.body);
 };
 

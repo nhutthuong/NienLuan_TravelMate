@@ -2,11 +2,13 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { Scale, X, Trash2, ArrowRight, Plus, AlertCircle } from 'lucide-react';
 
+// Định dạng giá phòng rút gọn kèm hậu tố "đ", trả về "Liên hệ" nếu chưa có giá hợp lệ
 const formatPriceShort = (price) => {
   if (!price || Number(price) <= 0) return 'Liên hệ';
   return `${new Intl.NumberFormat('vi-VN').format(price)}đ`;
 };
 
+// Thanh công cụ nổi ở cạnh dưới màn hình hiển thị các khách sạn đang được chọn để so sánh
 const HotelCompareBar = ({
   compareList = [],
   maxCompare = 3,
@@ -18,14 +20,17 @@ const HotelCompareBar = ({
   onOpenCompare,
   onOpenPicker,
 }) => {
+  // Ẩn thanh so sánh khi chưa chọn khách sạn nào hoặc khi modal so sánh/chọn thêm đang mở
   if (compareList.length === 0 || isModalOpen || isPickerOpen) return null;
 
+  // Số ô trống còn lại có thể thêm khách sạn và điều kiện tối thiểu (>= 2) để mở bảng so sánh
   const emptySlots = Math.max(0, maxCompare - compareList.length);
   const canCompare = compareList.length >= 2;
 
   const content = (
     <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-5xl pointer-events-none">
       <div className="pointer-events-auto flex flex-col gap-2">
+        {/* Thông báo nhanh khi người dùng chọn vượt quá giới hạn số khách sạn cho phép */}
         {limitNotice && (
           <div className="self-center inline-flex items-center gap-2 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-full shadow-lg border border-slate-700">
             <AlertCircle size={15} className="text-amber-400 shrink-0" />
@@ -33,15 +38,17 @@ const HotelCompareBar = ({
           </div>
         )}
 
+        {/* Khung chính của thanh so sánh nổi */}
         <div className="bg-white/95 backdrop-blur-md border border-sky-200 rounded-2xl shadow-[0_12px_36px_rgba(2,132,199,0.18)] p-3 sm:p-4">
           <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-            {/* Selected hotel slots */}
+            {/* Danh sách các ô khách sạn đã chọn cùng các ô trống gợi ý chọn thêm */}
             <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {compareList.map((hotel) => (
                 <div
                   key={hotel.maKhachSan}
                   className="flex items-center gap-2.5 bg-sky-50/70 border border-sky-200/80 rounded-xl p-2 pr-2.5 min-w-0"
                 >
+                  {/* Ảnh thu nhỏ của khách sạn kèm ảnh mặc định khi tải lỗi */}
                   <img
                     src={hotel.anhDaiDien || '/images/vinh_ha_long.jpg'}
                     alt={hotel.ten}
@@ -62,6 +69,7 @@ const HotelCompareBar = ({
                       )}
                     </p>
                   </div>
+                  {/* Nút bỏ từng khách sạn khỏi danh sách so sánh */}
                   <button
                     type="button"
                     onClick={() => onRemove(hotel.maKhachSan)}
@@ -73,6 +81,7 @@ const HotelCompareBar = ({
                 </div>
               ))}
 
+              {/* Các ô trống nét đứt trên màn hình từ sm trở lên để mở hộp thoại chọn thêm khách sạn */}
               {Array.from({ length: emptySlots }).map((_, idx) => (
                 <button
                   key={`empty-${idx}`}
@@ -87,8 +96,9 @@ const HotelCompareBar = ({
               ))}
             </div>
 
-            {/* Action buttons */}
+            {/* Nhóm nút thao tác: Chọn thêm (mobile), Xóa tất cả và Mở bảng so sánh */}
             <div className="flex items-center justify-between lg:justify-end gap-2 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+              {/* Nút chọn thêm gọn dành riêng cho màn hình di động */}
               {emptySlots > 0 && onOpenPicker && (
                 <button
                   type="button"
@@ -100,6 +110,7 @@ const HotelCompareBar = ({
                 </button>
               )}
 
+              {/* Nút xóa toàn bộ khách sạn đang chọn */}
               <button
                 type="button"
                 onClick={onClear}
@@ -109,6 +120,7 @@ const HotelCompareBar = ({
                 <span>Xóa tất cả</span>
               </button>
 
+              {/* Nút mở modal so sánh chi tiết (chỉ bật khi đã chọn từ 2 khách sạn trở lên) */}
               <button
                 type="button"
                 onClick={onOpenCompare}
@@ -133,6 +145,7 @@ const HotelCompareBar = ({
     </div>
   );
 
+  // Render trực tiếp vào document.body bằng Portal để không bị ảnh hưởng bởi overflow hay z-index của phần tử cha
   return createPortal(content, document.body);
 };
 

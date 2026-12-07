@@ -1,3 +1,4 @@
+// Tiện ích ánh xạ, hiển thị và tự động gợi ý biểu tượng (icon) cho các hoạt động tham quan
 import React from 'react';
 import {
   Sparkles,
@@ -18,6 +19,7 @@ import {
   Flame,
 } from 'lucide-react';
 
+// Danh sách cấu hình tất cả các biểu tượng hoạt động được hỗ trợ kèm nhãn tiếng Việt và lớp màu hiển thị
 export const ACTIVITY_ICON_OPTIONS = [
   { key: 'sparkles', label: 'Nổi bật', Component: Sparkles, colorClass: 'text-amber-500' },
   { key: 'zap', label: 'Cảm giác mạnh', Component: Zap, colorClass: 'text-orange-500' },
@@ -37,22 +39,26 @@ export const ACTIVITY_ICON_OPTIONS = [
   { key: 'flame', label: 'Cắm trại / Lễ hội', Component: Flame, colorClass: 'text-red-500' },
 ];
 
+// Chuyển mảng cấu hình thành bảng tra cứu theo khóa (key) để tìm kiếm O(1)
 const ICON_MAP = ACTIVITY_ICON_OPTIONS.reduce((acc, item) => {
   acc[item.key] = item;
   return acc;
 }, {});
 
+// Lấy thông tin biểu tượng theo tên khóa; nếu không khớp thì dùng biểu tượng mặc định 'sparkles'
 export const getActivityIconMeta = (iconName) => {
   const key = typeof iconName === 'string' ? iconName.trim().toLowerCase() : 'sparkles';
   return ICON_MAP[key] || ICON_MAP.sparkles;
 };
 
+// Render trực tiếp component biểu tượng Lucide với kích thước tùy chỉnh và màu sắc tương ứng
 export const renderActivityIcon = (iconName, className = 'w-4 h-4') => {
   const meta = getActivityIconMeta(iconName);
   const IconComponent = meta.Component;
   return <IconComponent className={`${className} ${meta.colorClass} shrink-0`} />;
 };
 
+// Bộ quy tắc từ khóa sắp theo thứ tự ưu tiên để tự động đề xuất biểu tượng phù hợp từ mô tả hoạt động
 const KEYWORD_RULES = [
   {
     key: 'shield',
@@ -116,11 +122,13 @@ const KEYWORD_RULES = [
   },
 ];
 
+// Phân tích tên hoặc mô tả hoạt động và trả về khóa biểu tượng phù hợp nhất
 export const suggestActivityIcon = (text) => {
   if (!text || typeof text !== 'string') return 'sparkles';
   const normalized = text.trim().toLowerCase();
   if (!normalized) return 'sparkles';
 
+  // Duyệt lần lượt theo thứ tự ưu tiên; trả về ngay quy tắc đầu tiên có từ khóa khớp
   for (const rule of KEYWORD_RULES) {
     if (rule.keywords.some((kw) => normalized.includes(kw))) {
       return rule.key;

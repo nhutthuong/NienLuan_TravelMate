@@ -1,3 +1,4 @@
+// Modal thêm mới và chỉnh sửa Khách sạn / Resort (dịch vụ lưu trú) trong trang quản trị
 import React, { useRef, useState, useEffect } from 'react';
 import {
   X,
@@ -27,6 +28,7 @@ import {
   suggestAmenityIcon,
 } from '../../utils/amenityIcons';
 
+// Danh sách loại hình du lịch mặc định dùng dự phòng khi chưa có dữ liệu từ API
 const DEFAULT_CATEGORIES = [
   { maLoaiHinh: 'LH0001', ten: 'Thiên nhiên' },
   { maLoaiHinh: 'LH0002', ten: 'Văn hóa' },
@@ -41,6 +43,7 @@ const DEFAULT_CATEGORIES = [
   { maLoaiHinh: 'LH0011', ten: 'Sinh thái' },
 ];
 
+// Danh sách tiện ích nghỉ dưỡng phổ biến mặc định để chọn nhanh
 const DEFAULT_AMENITIES = [
   { maTienNghi: 'TN0001', ten: 'Hồ bơi vô cực view biển/núi', icon: 'waves' },
   { maTienNghi: 'TN0002', ten: 'Spa & Trị liệu thảo mộc', icon: 'flower' },
@@ -54,6 +57,10 @@ const DEFAULT_AMENITIES = [
   { maTienNghi: 'TN0010', ten: 'Trà chiều & Bánh ngọt kiểu Âu', icon: 'cup-soda' },
 ];
 
+/**
+ * Component hộp thoại quản lý Khách sạn / Resort (dịch vụ lưu trú).
+ * Bao gồm thông tin giá, hạng sao, liên kết đặt phòng, loại hình du lịch, tiện ích nghỉ dưỡng và thư viện ảnh.
+ */
 const ServiceModal = ({
   isOpen,
   onClose,
@@ -66,19 +73,25 @@ const ServiceModal = ({
   onSave,
   isSaving = false,
 }) => {
+  // Tham chiếu tới thẻ input tải nhiều tệp ảnh bị ẩn
   const fileInputRef = useRef(null);
+  // Trạng thái bật/tắt và giá trị ô nhập URL ảnh thủ công
   const [showManualUrl, setShowManualUrl] = useState(false);
   const [manualUrlInput, setManualUrlInput] = useState('');
+  // Các trạng thái phục vụ thêm mới tiện ích nghỉ dưỡng riêng (tên, ghi chú, biểu tượng)
   const [newAmenityInput, setNewAmenityInput] = useState('');
   const [newAmenityNoteInput, setNewAmenityNoteInput] = useState('');
   const [newAmenityIcon, setNewAmenityIcon] = useState('sparkles');
+  // Đánh dấu người dùng đã chọn icon thủ công để không tự động ghi đè khi đổi tên tiện ích
   const [isCustomAmenityIconManual, setIsCustomAmenityIconManual] = useState(false);
+  // Các trạng thái thông báo lỗi tiện ích, tải ảnh và kiểm tra trường bắt buộc
   const [amenityError, setAmenityError] = useState(null);
   const [uploadError, setUploadError] = useState(null);
   const [nameError, setNameError] = useState('');
   const [priceError, setPriceError] = useState('');
   const [formError, setFormError] = useState('');
 
+  // Đặt lại toàn bộ lỗi và các ô nhập tạm mỗi khi mở modal hoặc chuyển sang khách sạn khác
   useEffect(() => {
     if (isOpen) {
       setNameError('');
@@ -95,17 +108,21 @@ const ServiceModal = ({
     }
   }, [isOpen, editingService]);
 
+  // Không hiển thị modal khi trạng thái mở đang tắt
   if (!isOpen) return null;
 
+  // Lấy danh sách loại hình du lịch từ props, nếu rỗng thì dùng danh sách mặc định
   const categoriesList = availableCategories.length > 0 ? availableCategories : DEFAULT_CATEGORIES;
-  // Strict rule: Resort concept only, strictly NO GYM
+  // Quy tắc nghiệp vụ: chỉ giữ các tiện ích mang phong cách nghỉ dưỡng, loại bỏ gym và fitness
   const amenitiesList = (availableAmenities.length > 0 ? availableAmenities : DEFAULT_AMENITIES)
     .filter((a) => !a.ten?.toLowerCase().includes('gym') && !a.ten?.toLowerCase().includes('fitness'));
 
+  // Chuẩn hóa danh sách ảnh: ưu tiên mảng mediaList, dự phòng bằng trường image đơn lẻ
   const mediaList = Array.isArray(serviceForm.mediaList) && serviceForm.mediaList.length > 0
     ? serviceForm.mediaList
     : (serviceForm.image ? [{ url: serviceForm.image, type: 'image' }] : []);
 
+  // Xử lý chọn một hoặc nhiều tệp ảnh từ máy tính và thêm vào thư viện ảnh của khách sạn
   const handleMultipleFilesChange = (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
@@ -115,6 +132,7 @@ const ServiceModal = ({
     const newItems = [];
     const errors = [];
 
+    // Kiểm tra định dạng và giới hạn dung lượng 10MB cho từng tệp ảnh
     for (const file of files) {
       if (!validTypes.includes(file.type)) {
         errors.push(`Tệp "${file.name}" không hợp lệ (chỉ hỗ trợ JPG, PNG, WEBP).`);
@@ -138,6 +156,7 @@ const ServiceModal = ({
 
     if (newItems.length > 0) {
       let currentMedia = Array.isArray(serviceForm.mediaList) ? [...serviceForm.mediaList] : [];
+      // Xóa ảnh mẫu mặc định nếu là ảnh duy nhất trước khi chèn ảnh mới tải lên
       if (currentMedia.length === 1 && currentMedia[0].url === '/images/vinh_ha_long.jpg' && !currentMedia[0].file) {
         currentMedia = [];
       }
@@ -149,11 +168,13 @@ const ServiceModal = ({
       });
     }
 
+    // Đặt lại giá trị input để cho phép chọn lại tệp trùng tên khi cần
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
   };
 
+  // Thêm hình ảnh vào thư viện thông qua đường dẫn URL nhập thủ công
   const handleAddManualUrl = () => {
     const trimmed = manualUrlInput.trim();
     if (!trimmed) return;
@@ -168,6 +189,7 @@ const ServiceModal = ({
     setShowManualUrl(false);
   };
 
+  // Đưa hình ảnh được chọn lên vị trí đầu tiên để đặt làm ảnh đại diện chính
   const handleSetPrimaryMedia = (index) => {
     if (index === 0) return;
     const currentMedia = Array.isArray(serviceForm.mediaList) ? [...serviceForm.mediaList] : [];
@@ -182,6 +204,7 @@ const ServiceModal = ({
     });
   };
 
+  // Xóa một hình ảnh khỏi thư viện và cập nhật lại ảnh đại diện chính
   const handleRemoveMedia = (index) => {
     const currentMedia = Array.isArray(serviceForm.mediaList) ? [...serviceForm.mediaList] : [];
     currentMedia.splice(index, 1);
@@ -192,6 +215,7 @@ const ServiceModal = ({
     });
   };
 
+  // Bật/tắt một loại hình du lịch gắn kết với khách sạn
   const handleToggleCategory = (cat) => {
     const currentList = Array.isArray(serviceForm.maLoaiHinhList) ? [...serviceForm.maLoaiHinhList] : [];
     const catId = cat.maLoaiHinh || cat.id;
@@ -204,6 +228,7 @@ const ServiceModal = ({
     setServiceForm({ ...serviceForm, maLoaiHinhList: currentList });
   };
 
+  // Chọn hoặc bỏ chọn nhanh một tiện ích nghỉ dưỡng từ danh mục gợi ý
   const handleTogglePresetAmenity = (preset) => {
     const presetName = preset.ten || preset.name || '';
     const currentList = Array.isArray(serviceForm.tienNghiList) ? [...serviceForm.tienNghiList] : [];
@@ -225,6 +250,7 @@ const ServiceModal = ({
     setServiceForm({ ...serviceForm, tienNghiList: currentList });
   };
 
+  // Cập nhật tên tiện ích mới, xóa lỗi cũ và tự gợi ý icon nếu người dùng chưa chọn thủ công
   const handleNewAmenityNameChange = (val) => {
     setNewAmenityInput(val);
     if (amenityError) setAmenityError(null);
@@ -233,11 +259,13 @@ const ServiceModal = ({
     }
   };
 
+  // Kiểm tra quy tắc nghỉ dưỡng, kiểm tra trùng lặp và thêm tiện ích mới vào danh sách
   const handleAddCustomAmenity = () => {
     setAmenityError(null);
     const trimmedName = newAmenityInput.trim();
     if (!trimmedName) return;
 
+    // Chặn các tiện ích liên quan đến gym hoặc thể hình theo định hướng nghỉ dưỡng
     const lower = trimmedName.toLowerCase();
     if (lower.includes('gym') || lower.includes('fitness') || lower.includes('thể hình')) {
       setAmenityError('Hệ thống quy định concept nghỉ dưỡng, thư giãn (tuyệt đối không áp dụng phòng gym / thể hình).');
@@ -269,6 +297,7 @@ const ServiceModal = ({
     setIsCustomAmenityIconManual(false);
   };
 
+  // Hỗ trợ nhấn Enter để thêm nhanh tiện ích mà không gửi toàn bộ biểu mẫu
   const handleKeyDownAmenity = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -276,10 +305,12 @@ const ServiceModal = ({
     }
   };
 
+  // Cập nhật ghi chú chi tiết cho một tiện ích theo vị trí index
   const handleUpdateAmenityNote = (index, note) => {
     const currentList = Array.isArray(serviceForm.tienNghiList) ? [...serviceForm.tienNghiList] : [];
     if (!currentList[index]) return;
     const item = currentList[index];
+    // Chuyển đổi dữ liệu chuỗi cũ (nếu có) thành đối tượng tiện ích đầy đủ
     if (typeof item === 'string') {
       currentList[index] = { ten: item, icon: suggestAmenityIcon(item), ghiChu: note, thuTu: index + 1 };
     } else {
@@ -288,6 +319,7 @@ const ServiceModal = ({
     setServiceForm({ ...serviceForm, tienNghiList: currentList });
   };
 
+  // Cập nhật biểu tượng (icon) cho một tiện ích trong danh sách
   const handleUpdateAmenityIcon = (index, iconKey) => {
     const currentList = Array.isArray(serviceForm.tienNghiList) ? [...serviceForm.tienNghiList] : [];
     if (!currentList[index]) return;
@@ -300,6 +332,7 @@ const ServiceModal = ({
     setServiceForm({ ...serviceForm, tienNghiList: currentList });
   };
 
+  // Tự động chọn lại biểu tượng phù hợp theo tên cho toàn bộ danh sách tiện ích đã gán
   const handleAutoSuggestAllAmenityIcons = () => {
     const currentList = Array.isArray(serviceForm.tienNghiList) ? [...serviceForm.tienNghiList] : [];
     const updated = currentList.map((item, idx) => {
@@ -312,16 +345,19 @@ const ServiceModal = ({
     setServiceForm({ ...serviceForm, tienNghiList: updated });
   };
 
+  // Xóa một tiện ích khỏi danh sách theo vị trí index
   const handleRemoveAmenity = (index) => {
     const currentList = Array.isArray(serviceForm.tienNghiList) ? [...serviceForm.tienNghiList] : [];
     currentList.splice(index, 1);
     setServiceForm({ ...serviceForm, tienNghiList: currentList });
   };
 
+  // Tìm đối tượng địa danh gốc đang được chọn tương ứng với locationId
   const selectedLocation = destinations.find(
     (d) => String(d.id) === String(serviceForm.locationId)
   );
 
+  // Kiểm tra tên khách sạn, địa danh trực thuộc và tính hợp lệ của giá phòng trước khi lưu
   const handleSubmit = (e) => {
     e.preventDefault();
     let hasError = false;
@@ -336,6 +372,7 @@ const ServiceModal = ({
       hasError = true;
     }
 
+    // Lọc bỏ ký tự không phải chữ số để kiểm tra giá phòng tham khảo hợp lệ
     const rawPrice = serviceForm.price !== undefined && serviceForm.price !== null ? String(serviceForm.price).trim() : '';
     const numericPrice = parseInt(rawPrice.replace(/\D/g, ''), 10);
     if (!rawPrice || isNaN(numericPrice) || numericPrice < 0) {
@@ -357,7 +394,7 @@ const ServiceModal = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-sm animate-fadeIn overflow-y-auto">
       <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-100 text-slate-800 my-8 overflow-hidden flex flex-col max-h-[92vh]">
-        {/* Modal Header */}
+        {/* Phần tiêu đề modal và nút đóng */}
         <div className="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/70 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600">
@@ -381,9 +418,9 @@ const ServiceModal = ({
           </button>
         </div>
 
-        {/* Modal Form Body */}
+        {/* Phần thân biểu mẫu có thanh cuộn dọc */}
         <form noValidate onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto flex-1">
-          {/* Validation Alert Banner (Tailwind Alert) */}
+          {/* Biểu ngữ cảnh báo khi biểu mẫu thiếu thông tin bắt buộc */}
           {formError && (
             <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-3 text-xs text-rose-800 animate-fadeIn">
               <AlertCircle size={18} className="text-rose-600 shrink-0 mt-0.5" />
@@ -401,7 +438,7 @@ const ServiceModal = ({
             </div>
           )}
 
-          {/* Group 1: Tên & Địa danh gốc */}
+          {/* Nhóm 1: Tên khách sạn / Resort và Địa danh trực thuộc */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1 h-5">
@@ -454,7 +491,7 @@ const ServiceModal = ({
             </div>
           </div>
 
-          {/* Group 2: Số sao, Giá tham khảo, Đơn vị tính */}
+          {/* Nhóm 2: Hạng sao, Giá phòng tham khảo và Đơn vị tính */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1 h-5">
@@ -521,7 +558,7 @@ const ServiceModal = ({
             </div>
           </div>
 
-          {/* Group 3: Điểm nổi bật & Link Affiliate */}
+          {/* Nhóm 3: Nét nổi bật đặc trưng và Đường dẫn đặt phòng liên kết (OTA) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1 h-5">
@@ -552,7 +589,7 @@ const ServiceModal = ({
             </div>
           </div>
 
-          {/* Group 4: Địa chỉ chi tiết */}
+          {/* Nhóm 4: Địa chỉ chi tiết của khách sạn */}
           <div>
             <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1 h-5">
               <MapPin size={13} className="text-sky-600" />
@@ -567,7 +604,7 @@ const ServiceModal = ({
             />
           </div>
 
-          {/* Group 5: Tọa độ GPS */}
+          {/* Nhóm 5: Tọa độ GPS (Vĩ độ và Kinh độ) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1 h-5">
@@ -600,7 +637,7 @@ const ServiceModal = ({
             </div>
           </div>
 
-          {/* Group 6: Mô tả */}
+          {/* Nhóm 6: Mô tả chi tiết về không gian và dịch vụ */}
           <div>
             <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1 h-5">
               <span>Mô tả chi tiết</span>
@@ -614,7 +651,7 @@ const ServiceModal = ({
             />
           </div>
 
-          {/* Group 7: Loại hình du lịch */}
+          {/* Nhóm 7: Các loại hình du lịch gắn kết với khách sạn */}
           <div className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
@@ -648,7 +685,7 @@ const ServiceModal = ({
             </div>
           </div>
 
-          {/* Group 8: Tiện ích nghỉ dưỡng */}
+          {/* Nhóm 8: Danh mục tiện ích nghỉ dưỡng của khách sạn */}
           <div className="p-4 bg-amber-50/40 rounded-2xl border border-amber-200/80 space-y-3">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
@@ -693,7 +730,7 @@ const ServiceModal = ({
               </div>
             </div>
 
-            {/* Form thêm tiện ích riêng biệt & ghi chú */}
+            {/* Biểu mẫu thêm tiện ích nghỉ dưỡng riêng biệt kèm chọn biểu tượng và ghi chú */}
             <div className="p-3.5 bg-white/80 rounded-2xl border border-amber-200/60 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <span className="text-xs font-bold text-amber-900">
@@ -807,7 +844,7 @@ const ServiceModal = ({
                           </span>
                         </div>
 
-                        {/* Ô nhập / hiển thị GhiChu */}
+                        {/* Ô nhập hoặc chỉnh sửa ghi chú riêng cho từng tiện ích */}
                         <div className="flex items-center gap-2 flex-1">
                           <input
                             type="text"
@@ -833,7 +870,7 @@ const ServiceModal = ({
             </div>
           </div>
 
-          {/* Group 9: Thư viện hình ảnh */}
+          {/* Nhóm 9: Thư viện hình ảnh khách sạn (tải tệp, thêm URL, đặt ảnh chính và xóa ảnh) */}
           <div className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/80 space-y-3">
             <div className="flex items-center justify-between">
               <div>
@@ -873,6 +910,7 @@ const ServiceModal = ({
               </div>
             </div>
 
+            {/* Thông báo lỗi khi tải tệp ảnh không hợp lệ */}
             {uploadError && (
               <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-center gap-2">
                 <AlertCircle size={14} className="shrink-0 text-rose-500" />
@@ -880,6 +918,7 @@ const ServiceModal = ({
               </div>
             )}
 
+            {/* Ô nhập đường dẫn URL ảnh thủ công khi bật tùy chọn */}
             {showManualUrl && (
               <div className="flex gap-2 p-2 bg-white rounded-xl border border-slate-200 animate-fadeIn">
                 <input
@@ -905,6 +944,7 @@ const ServiceModal = ({
               </div>
             )}
 
+            {/* Vùng chọn ảnh khi thư viện trống hoặc lưới ảnh kèm nút đặt ảnh chính và xóa */}
             {mediaList.length === 0 ? (
               <div
                 onClick={() => fileInputRef.current?.click()}
@@ -967,7 +1007,7 @@ const ServiceModal = ({
             )}
           </div>
 
-          {/* Modal Footer */}
+          {/* Thanh chân modal chứa nút hủy bỏ và nút lưu khách sạn */}
           <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3 shrink-0">
             <button
               type="button"

@@ -1,3 +1,4 @@
+// Thanh điều hướng bên trái (sidebar) của trang quản trị, hỗ trợ thu gọn/mở rộng
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -25,10 +26,13 @@ const AdminSidebar = ({
   usersCount,
   flaggedReviewsCount
 }) => {
+  // Lấy thông tin quản trị viên đang đăng nhập và thiết lập giá trị mặc định nếu thiếu
   const { user } = useAuth();
   const adminName = user?.hoTen || 'Quản trị viên TravelMate';
   const adminEmail = user?.email || 'admin@travelmate.com';
   const adminInitial = adminName.trim().charAt(0).toUpperCase() || 'A';
+
+  // Chuyển tab quản trị và đặt lại ô tìm kiếm về rỗng để tránh giữ bộ lọc cũ
   const handleTabChange = (tabKey) => {
     setActiveTab(tabKey);
     setSearchQuery('');
@@ -40,7 +44,7 @@ const AdminSidebar = ({
         }`}
     >
       <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
-        {/* Logo & Brand Header */}
+        {/* Phần đầu sidebar: logo thương hiệu và nút thu gọn hoặc mở rộng menu */}
         <div className="h-20 shrink-0 flex items-center justify-between px-4 border-b border-white/10 relative">
           {!isSidebarCollapsed ? (
             <>
@@ -79,13 +83,13 @@ const AdminSidebar = ({
           )}
         </div>
 
-        {/* Navigation Links */}
+        {/* Danh sách các mục điều hướng quản lý nghiệp vụ */}
         <div className="p-4 space-y-1.5 flex-1 overflow-y-auto">
           <div className={`px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-sky-200/80 ${isSidebarCollapsed ? 'text-center' : ''}`}>
             {isSidebarCollapsed ? '---' : 'Quản Lý Nghiệp Vụ'}
           </div>
 
-          {/* Tab 1: 10 Địa danh */}
+          {/* Mục 1: Quản lý 10 địa danh nhận diện AI */}
           <button
             onClick={() => handleTabChange('destinations')}
             className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all ${activeTab === 'destinations'
@@ -106,7 +110,7 @@ const AdminSidebar = ({
             )}
           </button>
 
-          {/* Tab 2: Điểm Check-in */}
+          {/* Mục 2: Quản lý các điểm check-in và tham quan */}
           <button
             onClick={() => handleTabChange('checkins')}
             className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all ${activeTab === 'checkins'
@@ -127,7 +131,7 @@ const AdminSidebar = ({
             )}
           </button>
 
-          {/* Tab 3: Khách sạn */}
+          {/* Mục 3: Quản lý danh sách khách sạn */}
           <button
             onClick={() => handleTabChange('services')}
             className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all ${activeTab === 'services'
@@ -148,7 +152,7 @@ const AdminSidebar = ({
             )}
           </button>
 
-          {/* Tab 4: Đánh giá, bình luận */}
+          {/* Mục 4: Kiểm duyệt đánh giá, bình luận (kèm huy hiệu số lượng nghi vấn spam nếu có) */}
           <button
             onClick={() => handleTabChange('reviews')}
             className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all ${activeTab === 'reviews'
@@ -176,7 +180,7 @@ const AdminSidebar = ({
             )}
           </button>
 
-          {/* Tab 5: Người dùng */}
+          {/* Mục 5: Quản lý tài khoản người dùng và phân quyền */}
           <button
             onClick={() => handleTabChange('users')}
             className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all ${activeTab === 'users'
@@ -197,7 +201,7 @@ const AdminSidebar = ({
             )}
           </button>
 
-          {/* Tab 6: Thống kê ResNet50 */}
+          {/* Mục 6: Báo cáo thống kê hiệu suất nhận diện ResNet50 */}
           <button
             onClick={() => handleTabChange('analytics')}
             className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all ${activeTab === 'analytics'
@@ -218,6 +222,7 @@ const AdminSidebar = ({
             )}
           </button>
 
+          {/* Nhóm liên kết quay lại giao diện người dùng */}
           <div className="pt-4 mt-4 border-t border-white/10">
             <div className={`px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-sky-200/80 ${isSidebarCollapsed ? 'text-center' : ''}`}>
               {isSidebarCollapsed ? '---' : 'Điều Hướng'}
@@ -234,7 +239,7 @@ const AdminSidebar = ({
         </div>
       </div>
 
-      {/* Sidebar Footer User info */}
+      {/* Chân sidebar: hiển thị ảnh đại diện và thông tin tài khoản quản trị đang đăng nhập */}
       <div className="p-4 border-t border-white/10 bg-black/10 shrink-0">
         <div className="flex items-center gap-3">
           {user?.avatarUrl ? (

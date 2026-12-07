@@ -1,3 +1,4 @@
+// Trang quản lý danh sách yêu thích: hiển thị, tìm kiếm, lọc và xóa địa điểm, khách sạn, điểm check-in đã lưu
 import React, { useState, useEffect } from 'react';
 import { 
   Heart, 
@@ -19,8 +20,9 @@ import api from '../services/api';
 import DestinationCard from '../components/explore/DestinationCard';
 import HotelCard from '../components/explore/HotelCard';
 import AttractionCard from '../components/location/AttractionCard';
-import useHotelCompare from '../hooks/useHotelCompare';
+import { useHotelCompare } from '../context/HotelCompareContext';
 
+// Chuẩn hóa đường dẫn ảnh từ API (hỗ trợ URL tuyệt đối, data URI, đường dẫn /uploads của backend và ảnh dự phòng)
 const resolveImageUrl = (url, fallbackUrl = '/images/vinh_ha_long.jpg') => {
   if (!url || typeof url !== 'string' || url.trim() === '') return fallbackUrl;
   if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
@@ -38,16 +40,20 @@ const resolveImageUrl = (url, fallbackUrl = '/images/vinh_ha_long.jpg') => {
 const Wishlist = () => {
   const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
+  // Trạng thái bộ lọc danh mục, danh sách mục yêu thích, tìm kiếm và sắp xếp
   const [filter, setFilter] = useState('all');
   const [favorites, setFavorites] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('newest');
+  // Trạng thái tải dữ liệu và xác nhận xóa mục yêu thích
   const [isLoading, setIsLoading] = useState(false);
   const [itemToDelete, setItemToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Hook ngữ cảnh so sánh khách sạn để đồng bộ trạng thái nút so sánh và gỡ khi xóa khách sạn
   const { isCompared, toggleCompare, removeCompare } = useHotelCompare();
 
+  // Tải danh sách yêu thích từ API khi người dùng đã đăng nhập và chuẩn hóa dữ liệu theo từng loại
   useEffect(() => {
     let isMounted = true;
 
@@ -60,6 +66,7 @@ const Wishlist = () => {
 
           const mapped = [];
 
+          // Chuẩn hóa danh sách địa danh yêu thích
           (res.locations || []).forEach((loc) => {
             const locName = loc.ten || loc.tenDiaDiem || 'Địa danh';
             mapped.push({
@@ -81,6 +88,7 @@ const Wishlist = () => {
             });
           });
 
+          // Chuẩn hóa danh sách điểm tham quan / check-in yêu thích
           (res.attractions || []).forEach((att) => {
             const attName = att.ten || att.tenDiem || 'Điểm check-in';
             mapped.push({
@@ -111,6 +119,7 @@ const Wishlist = () => {
             });
           });
 
+          // Chuẩn hóa danh sách khách sạn / khu nghỉ dưỡng yêu thích
           (res.hotels || []).forEach((hotel) => {
             const hotelName = hotel.ten || hotel.tenKhachSan || 'Khách sạn';
             mapped.push({
@@ -157,6 +166,7 @@ const Wishlist = () => {
           }
         });
     } else {
+      // Xóa sạch danh sách khi người dùng chưa đăng nhập hoặc vừa đăng xuất
       setFavorites([]);
       setIsLoading(false);
     }
@@ -166,6 +176,7 @@ const Wishlist = () => {
     };
   }, [isAuthenticated, user?.maNguoiDung]);
 
+  // Lọc danh sách yêu thích theo danh mục đang chọn và từ khóa tìm kiếm (tên hoặc địa chỉ)
   let processedFavorites = favorites.filter((item) => {
     if (filter !== 'all' && item.type !== filter) return false;
 
@@ -176,6 +187,7 @@ const Wishlist = () => {
     return itemName.includes(query) || itemLoc.includes(query);
   });
 
+  // Lọc bổ sung theo mốc thời gian đã lưu (trong 1 ngày hoặc 1 tuần gần nhất)
   const now = new Date();
   if (sortBy === '1_day') {
     processedFavorites = processedFavorites.filter((item) => now - new Date(item.dateAdded) <= 24 * 60 * 60 * 1000);
@@ -183,6 +195,7 @@ const Wishlist = () => {
     processedFavorites = processedFavorites.filter((item) => now - new Date(item.dateAdded) <= 7 * 24 * 60 * 60 * 1000);
   }
 
+  // Sắp xếp theo thời gian thêm (cũ nhất trước hoặc mới nhất trước)
   processedFavorites.sort((a, b) => {
     if (sortBy === 'oldest') {
       return new Date(a.dateAdded) - new Date(b.dateAdded);
@@ -190,6 +203,7 @@ const Wishlist = () => {
     return new Date(b.dateAdded) - new Date(a.dateAdded);
   });
 
+  // Gọi API xóa mục yêu thích đã xác nhận và cập nhật lại trạng thái giao diện
   const confirmRemoveFavorite = async () => {
     if (!itemToDelete) return;
     const item = itemToDelete;
@@ -197,6 +211,7 @@ const Wishlist = () => {
 
     try {
       if (isAuthenticated) {
+        // Tạo dữ liệu định danh phù hợp với từng loại mục cần xóa
         const payload = {};
         if (item.maYeuThich) payload.maYeuThich = item.maYeuThich;
         if (item.type === 'location') payload.maDiaDiem = item.maDiaDiem || item.id;
@@ -206,6 +221,7 @@ const Wishlist = () => {
         await api.wishlist.remove(payload);
       }
 
+      // Loại bỏ mục vừa xóa khỏi danh sách hiển thị hiện tại
       setFavorites((prev) =>
         prev.filter((i) => {
           if (item.maYeuThich && i.maYeuThich) {
@@ -223,6 +239,7 @@ const Wishlist = () => {
           return true;
         })
       );
+      // Nếu là khách sạn thì đồng thời gỡ khỏi danh sách so sánh (nếu đang được chọn)
       if (item.type === 'hotel') {
         removeCompare(item.maKhachSan || item.id);
       }
@@ -235,19 +252,23 @@ const Wishlist = () => {
     }
   };
 
+  // Đếm số lượng mục theo từng danh mục để hiển thị huy hiệu trên thanh bộ lọc
   const countAll = favorites.length;
   const countLocation = favorites.filter((i) => i.type === 'location').length;
   const countHotel = favorites.filter((i) => i.type === 'hotel').length;
   const countCheckin = favorites.filter((i) => i.type === 'checkin').length;
 
+  // Tách danh sách đã lọc thành 3 nhóm hiển thị theo từng khu vực riêng
   const locations = processedFavorites.filter((i) => i.type === 'location');
   const hotels = processedFavorites.filter((i) => i.type === 'hotel');
   const checkins = processedFavorites.filter((i) => i.type === 'checkin');
 
+  // Hàm dựng lưới hiển thị các thẻ theo từng nhóm (địa điểm, khách sạn, điểm check-in)
   const renderGrid = (items, typeName) => {
     if (items.length === 0) return null;
     return (
       <div className="mb-12">
+        {/* Tiêu đề nhóm danh mục và số lượng mục tương ứng */}
         <div className="flex items-center justify-between mb-6 border-b border-slate-200 pb-4">
           <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
             {typeName === 'location' && <Map className="text-sky-600" size={24} />}
@@ -261,6 +282,7 @@ const Wishlist = () => {
             {items.length} {typeName === 'location' ? 'địa điểm' : typeName === 'hotel' ? 'khách sạn' : 'điểm check-in'}
           </span>
         </div>
+        {/* Lưới thẻ sản phẩm theo từng loại đối tượng */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7">
           {items.map((item) => {
             const key = `${item.type}-${item.maDiaDiem || item.maDiemTQ || item.maKhachSan || item.id}`;
@@ -304,12 +326,13 @@ const Wishlist = () => {
     );
   };
 
+  // Giao diện nhắc đăng nhập khi khách truy cập chưa xác thực tài khoản
   if (!isAuthenticated) {
     return (
       <div className="flex-1 flex flex-col min-h-screen bg-slate-50 font-sans">
         <div className="flex-grow pt-28 pb-16">
           <div className="max-w-4xl mx-auto px-6">
-            {/* Header Section */}
+            {/* Tiêu đề trang danh sách yêu thích */}
             <div className="mb-10 text-center sm:text-left">
               <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mb-3 flex items-center justify-center sm:justify-start gap-3">
                 <Heart className="text-rose-500 fill-rose-500" size={34} />
@@ -320,7 +343,7 @@ const Wishlist = () => {
               </p>
             </div>
 
-            {/* Guest Empty State Card */}
+            {/* Khung thông báo yêu cầu đăng nhập cho người dùng chưa có phiên */}
             <div className="bg-white rounded-3xl p-8 sm:p-12 text-center border border-slate-200/80 shadow-sm">
               <div className="w-20 h-20 bg-rose-50 border border-rose-100 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-inner">
                 <Heart size={38} className="text-rose-500" />
@@ -350,7 +373,7 @@ const Wishlist = () => {
                 </Link>
               </div>
 
-              {/* Feature Highlights Grid */}
+              {/* Lưới giới thiệu các lợi ích khi lưu danh sách yêu thích */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-8 border-t border-slate-100 text-left">
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
                   <div className="w-8 h-8 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center font-bold text-sm mb-2">
@@ -388,7 +411,7 @@ const Wishlist = () => {
     <div className="flex-1 flex flex-col min-h-screen bg-slate-50 font-sans">
       <div className="flex-grow pt-28 pb-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          {/* Header Section */}
+          {/* Phần tiêu đề trang danh sách yêu thích */}
           <div className="mb-10">
             <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mb-3 flex items-center gap-3">
               <Heart className="text-rose-500 fill-rose-500" size={36} />
@@ -399,12 +422,13 @@ const Wishlist = () => {
             </p>
           </div>
 
-          {/* Layout: Sidebar (Left) + Content (Right) */}
+          {/* Bố cục chính 2 cột: thanh bộ lọc bên trái và danh sách mục đã lưu bên phải */}
           <div className="flex flex-col lg:flex-row gap-8 items-start">
-            {/* Sidebar Filter (Left) */}
+            {/* Thanh bên trái chứa ô tìm kiếm, tùy chọn sắp xếp và bộ lọc danh mục */}
             <div className="w-full lg:w-72 xl:w-80 shrink-0 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 sticky top-28 z-20">
               <h3 className="text-lg font-bold text-slate-800 mb-5">Bộ lọc & Tìm kiếm</h3>
 
+              {/* Ô tìm nhanh theo tên hoặc địa điểm */}
               <div className="mb-6">
                 <label className="text-sm font-semibold text-slate-600 mb-2 block">Tìm nhanh</label>
                 <div className="relative">
@@ -419,6 +443,7 @@ const Wishlist = () => {
                 </div>
               </div>
 
+              {/* Bộ chọn sắp xếp và lọc theo mốc thời gian lưu */}
               <div className="mb-6">
                 <label className="text-sm font-semibold text-slate-600 mb-2 block">Sắp xếp</label>
                 <div className="relative">
@@ -436,6 +461,7 @@ const Wishlist = () => {
                 </div>
               </div>
 
+              {/* Danh sách nút lọc theo từng loại mục yêu thích */}
               <div className="mb-2">
                 <label className="text-sm font-semibold text-slate-600 mb-3 block">Danh mục yêu thích</label>
                 <div className="flex flex-col gap-2">
@@ -528,7 +554,7 @@ const Wishlist = () => {
               </div>
             </div>
 
-            {/* Main Content (Right) */}
+            {/* Khu vực nội dung chính bên phải hiển thị trạng thái tải, danh sách hoặc trạng thái trống */}
             <div className="w-full lg:flex-1 min-w-0">
               {isLoading ? (
                 <div className="flex flex-col items-center justify-center py-20 text-center bg-white rounded-3xl border border-slate-200 shadow-sm">
@@ -561,7 +587,7 @@ const Wishlist = () => {
         </div>
       </div>
 
-      {/* MODAL: Xác nhận xóa khỏi danh sách yêu thích */}
+      {/* Hộp thoại xác nhận xóa một mục khỏi danh sách yêu thích */}
       {itemToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn">
           <div className="bg-white rounded-2xl max-w-sm sm:max-w-md w-full p-6 shadow-2xl border border-slate-100 text-center">
@@ -581,7 +607,7 @@ const Wishlist = () => {
               khỏi danh sách yêu thích không?
             </p>
 
-            {/* Mini preview card */}
+            {/* Thẻ xem trước nhanh thông tin mục sắp xóa */}
             <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200/80 mb-6 text-left">
               <img
                 src={itemToDelete.anhUrl || itemToDelete.anhDaiDien || itemToDelete.image || '/images/vinh_ha_long.jpg'}
@@ -601,6 +627,7 @@ const Wishlist = () => {
               </span>
             </div>
 
+            {/* Các nút hành động hủy bỏ hoặc xác nhận xóa */}
             <div className="flex gap-3 justify-center">
               <button
                 type="button"
@@ -630,6 +657,7 @@ const Wishlist = () => {
         </div>
       )}
 
+      {/* Chân trang */}
       <Footer />
     </div>
   );

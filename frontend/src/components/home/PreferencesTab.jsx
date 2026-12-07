@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Search, Check, Sparkles, UserCheck, ArrowRight } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 
+// Danh sách chủ đề du lịch dự phòng khi chưa tải được dữ liệu danh mục từ API
 const FALLBACK_CATEGORIES = [
   "Thiên nhiên",
   "Văn hóa",
@@ -12,6 +13,7 @@ const FALLBACK_CATEGORIES = [
   "Ẩm thực",
 ];
 
+// Component hiển thị tab tìm kiếm và lọc địa điểm theo từ khóa cùng sở thích du lịch cá nhân
 const PreferencesTab = ({
   searchKeyword,
   onSearchKeywordChange,
@@ -22,26 +24,29 @@ const PreferencesTab = ({
   onClearCategories,
   onSubmit,
 }) => {
+  // Lấy thông tin người dùng hiện tại và trạng thái đăng nhập từ AuthContext
   const { user, isAuthenticated } = useAuth();
 
+  // Trích xuất mảng sở thích đã lưu trong hồ sơ người dùng (đảm bảo luôn là mảng hợp lệ)
   const userPreferences = useMemo(() => {
     return Array.isArray(user?.soThich) ? user.soThich : [];
   }, [user]);
 
-  // Check if all user preferences are currently selected
+  // Kiểm tra xem toàn bộ sở thích đã lưu của người dùng đã được chọn hết hay chưa
   const isAllUserPrefsSelected = useMemo(() => {
     if (userPreferences.length === 0) return false;
     return userPreferences.every((prefId) => selectedCategories.includes(prefId));
   }, [userPreferences, selectedCategories]);
 
+  // Xử lý bật/tắt nhanh toàn bộ danh sách sở thích cá nhân đã lưu của người dùng
   const handleApplyUserPreferences = () => {
     if (!onSelectCategories || userPreferences.length === 0) return;
 
     if (isAllUserPrefsSelected) {
-      // Toggle off
+      // Nếu đang chọn đủ tất cả sở thích cá nhân thì bỏ chọn toàn bộ
       onClearCategories();
     } else {
-      // Combine existing with userPreferences or set to userPreferences
+      // Gộp các chủ đề đang chọn hiện tại với danh sách sở thích cá nhân, loại bỏ trùng lặp bằng Set
       const combined = Array.from(new Set([...selectedCategories, ...userPreferences]));
       onSelectCategories(combined);
     }
@@ -49,7 +54,7 @@ const PreferencesTab = ({
 
   return (
     <form onSubmit={onSubmit} className="p-6 sm:p-8 space-y-6">
-      {/* Personalization Status Card */}
+      {/* Thẻ trạng thái cá nhân hóa: hiển thị khác nhau tùy theo người dùng đã đăng nhập và có sở thích lưu sẵn hay chưa */}
       {isAuthenticated ? (
         userPreferences.length > 0 ? (
           <div className="p-4 rounded-2xl bg-gradient-to-r from-sky-50 via-teal-50/60 to-emerald-50 border border-sky-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
@@ -111,7 +116,7 @@ const PreferencesTab = ({
         </div>
       )}
 
-      {/* Keyword Search */}
+      {/* Ô nhập từ khóa tìm nhanh theo tên địa danh */}
       <div>
         <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
           Tìm nhanh theo từ khóa địa danh
@@ -131,7 +136,7 @@ const PreferencesTab = ({
         </div>
       </div>
 
-      {/* Categories Selection */}
+      {/* Khu vực chọn nhiều chủ đề loại hình du lịch kèm nút bỏ chọn tất cả */}
       <div>
         <div className="flex items-center justify-between mb-2.5">
           <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
@@ -151,11 +156,14 @@ const PreferencesTab = ({
         <div className="flex flex-wrap gap-2">
           {categories.length > 0
             ? categories.map((cat) => {
+                // Hỗ trợ nhiều định dạng tên trường mã loại hình trả về từ API
                 const catId = cat.maLoaiHinh || cat.maloaihinh || cat.ten;
+                // Xác định chủ đề này có đang được người dùng chọn hay không
                 const isSelected =
                   selectedCategories.includes(catId) ||
                   selectedCategories.includes(cat.ten);
 
+                // Đánh dấu nếu chủ đề trùng khớp với sở thích đã lưu trong hồ sơ cá nhân
                 const isUserPref = userPreferences.includes(catId);
 
                 return (
@@ -201,7 +209,7 @@ const PreferencesTab = ({
         </div>
       </div>
 
-      {/* Submit Button */}
+      {/* Thanh chân biểu mẫu hiển thị tóm tắt số lượng chủ đề đã chọn và nút gửi bộ lọc */}
       <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="text-xs text-slate-500">
           {selectedCategories.length > 0 ? (

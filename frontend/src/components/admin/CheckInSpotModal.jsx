@@ -1,3 +1,4 @@
+// Modal thêm mới và chỉnh sửa Điểm Check-in (điểm tham quan) trong trang quản trị
 import React, { useRef, useState, useEffect } from 'react';
 import {
   X,
@@ -24,6 +25,7 @@ import {
 import ActivityIconPicker from './ActivityIconPicker';
 import { getActivityIconMeta, suggestActivityIcon } from '../../utils/activityIcons';
 
+// Danh sách loại hình du lịch mặc định dùng dự phòng khi chưa tải được từ API
 const DEFAULT_CATEGORIES = [
   { maLoaiHinh: 'LH0001', ten: 'Thiên nhiên' },
   { maLoaiHinh: 'LH0002', ten: 'Văn hóa' },
@@ -38,6 +40,7 @@ const DEFAULT_CATEGORIES = [
   { maLoaiHinh: 'LH0011', ten: 'Sinh thái' },
 ];
 
+// Danh sách hoạt động trải nghiệm phổ biến mặc định để chọn nhanh
 const DEFAULT_ACTIVITIES = [
   { maHoatDong: 'HD0001', ten: 'Chèo thuyền Kayak', icon: 'anchor' },
   { maHoatDong: 'HD0002', ten: 'Đi cáp treo ngắm cảnh', icon: 'eye' },
@@ -51,6 +54,10 @@ const DEFAULT_ACTIVITIES = [
   { maHoatDong: 'HD0010', ten: 'Khám phá hang động thạch nhũ', icon: 'mountain' },
 ];
 
+/**
+ * Component hộp thoại quản lý Điểm Check-in (điểm tham quan).
+ * Hỗ trợ quản lý thông tin cơ bản, bộ sưu tập nhiều ảnh, loại hình du lịch và danh sách hoạt động trải nghiệm.
+ */
 const CheckInSpotModal = ({
   isOpen,
   onClose,
@@ -63,18 +70,24 @@ const CheckInSpotModal = ({
   onSave,
   isSaving = false,
 }) => {
+  // Tham chiếu tới thẻ input tải nhiều tệp ảnh bị ẩn
   const fileInputRef = useRef(null);
+  // Trạng thái bật/tắt và giá trị ô nhập URL ảnh thủ công
   const [showManualUrl, setShowManualUrl] = useState(false);
   const [manualUrlInput, setManualUrlInput] = useState('');
+  // Các trạng thái phục vụ thêm mới một hoạt động trải nghiệm riêng (tên, ghi chú, biểu tượng)
   const [newActivityInput, setNewActivityInput] = useState('');
   const [newActivityNoteInput, setNewActivityNoteInput] = useState('');
   const [newActivityIcon, setNewActivityIcon] = useState('sparkles');
+  // Đánh dấu người dùng đã tự chọn icon thủ công hay chưa để tránh tự động ghi đè khi gõ tên
   const [isCustomIconManual, setIsCustomIconManual] = useState(false);
+  // Các trạng thái thông báo lỗi tải ảnh, hoạt động và kiểm tra dữ liệu biểu mẫu
   const [uploadError, setUploadError] = useState(null);
   const [activityError, setActivityError] = useState(null);
   const [nameError, setNameError] = useState('');
   const [formError, setFormError] = useState('');
 
+  // Đặt lại toàn bộ trạng thái lỗi và ô nhập phụ mỗi khi mở modal hoặc đổi điểm check-in đang sửa
   useEffect(() => {
     if (isOpen) {
       setNameError('');
@@ -88,15 +101,19 @@ const CheckInSpotModal = ({
     }
   }, [isOpen, editingCheckIn]);
 
+  // Không hiển thị modal khi trạng thái mở đang tắt
   if (!isOpen) return null;
 
+  // Lấy danh sách loại hình và hoạt động từ props, nếu rỗng thì dùng danh sách mặc định
   const categoriesList = availableCategories.length > 0 ? availableCategories : DEFAULT_CATEGORIES;
   const activitiesList = availableActivities.length > 0 ? availableActivities : DEFAULT_ACTIVITIES;
 
+  // Chuẩn hóa danh sách hình ảnh: ưu tiên mảng mediaList, dự phòng bằng trường image đơn lẻ cũ
   const mediaList = Array.isArray(checkInForm.mediaList) && checkInForm.mediaList.length > 0
     ? checkInForm.mediaList
     : (checkInForm.image ? [{ url: checkInForm.image, type: 'image' }] : []);
 
+  // Xử lý chọn một hoặc nhiều tệp ảnh từ máy tính và thêm vào bộ sưu tập
   const handleMultipleFilesChange = (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
@@ -106,6 +123,7 @@ const CheckInSpotModal = ({
     const newItems = [];
     const errors = [];
 
+    // Kiểm tra định dạng và dung lượng tối đa 10MB cho từng tệp ảnh
     for (const file of files) {
       if (!validTypes.includes(file.type)) {
         errors.push(`Tệp "${file.name}" không hợp lệ (chỉ hỗ trợ JPG, PNG, WEBP).`);
@@ -129,6 +147,7 @@ const CheckInSpotModal = ({
 
     if (newItems.length > 0) {
       let currentMedia = Array.isArray(checkInForm.mediaList) ? [...checkInForm.mediaList] : [];
+      // Gỡ ảnh mẫu mặc định nếu đó là phần tử duy nhất trước khi thêm ảnh thật
       if (currentMedia.length === 1 && currentMedia[0].url === '/images/vinh_ha_long.jpg' && !currentMedia[0].file) {
         currentMedia = [];
       }
@@ -140,11 +159,13 @@ const CheckInSpotModal = ({
       });
     }
 
+    // Xóa giá trị input để người dùng có thể chọn lại cùng một tệp nếu cần
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
   };
 
+  // Thêm hình ảnh vào bộ sưu tập bằng đường dẫn URL nhập thủ công
   const handleAddManualUrl = () => {
     const trimmed = manualUrlInput.trim();
     if (!trimmed) return;
@@ -159,6 +180,7 @@ const CheckInSpotModal = ({
     setShowManualUrl(false);
   };
 
+  // Đưa hình ảnh tại vị trí index lên đầu danh sách để làm ảnh đại diện chính
   const handleSetPrimaryMedia = (index) => {
     if (index === 0) return;
     const currentMedia = Array.isArray(checkInForm.mediaList) ? [...checkInForm.mediaList] : [];
@@ -173,6 +195,7 @@ const CheckInSpotModal = ({
     });
   };
 
+  // Xóa một hình ảnh khỏi bộ sưu tập và cập nhật lại ảnh đại diện chính nếu cần
   const handleRemoveMedia = (index) => {
     const currentMedia = Array.isArray(checkInForm.mediaList) ? [...checkInForm.mediaList] : [];
     currentMedia.splice(index, 1);
@@ -183,6 +206,7 @@ const CheckInSpotModal = ({
     });
   };
 
+  // Bật/tắt một loại hình du lịch trong danh sách maLoaiHinhList
   const handleToggleCategory = (cat) => {
     const currentList = Array.isArray(checkInForm.maLoaiHinhList) ? [...checkInForm.maLoaiHinhList] : [];
     const index = currentList.indexOf(cat.maLoaiHinh);
@@ -194,6 +218,7 @@ const CheckInSpotModal = ({
     setCheckInForm({ ...checkInForm, maLoaiHinhList: currentList });
   };
 
+  // Chọn hoặc bỏ chọn nhanh một hoạt động trải nghiệm từ danh mục gợi ý có sẵn
   const handleTogglePresetActivity = (preset) => {
     const presetName = preset.ten || preset.name || '';
     const currentList = Array.isArray(checkInForm.hoatDongList) ? [...checkInForm.hoatDongList] : [];
@@ -215,6 +240,7 @@ const CheckInSpotModal = ({
     setCheckInForm({ ...checkInForm, hoatDongList: currentList });
   };
 
+  // Cập nhật tên hoạt động mới và tự động gợi ý biểu tượng nếu người dùng chưa chọn thủ công
   const handleNewActivityNameChange = (val) => {
     setNewActivityInput(val);
     if (!isCustomIconManual) {
@@ -222,6 +248,7 @@ const CheckInSpotModal = ({
     }
   };
 
+  // Kiểm tra trùng lặp và thêm một hoạt động trải nghiệm tùy chỉnh vào danh sách
   const handleAddCustomActivity = () => {
     setActivityError(null);
     const trimmedName = newActivityInput.trim();
@@ -252,6 +279,7 @@ const CheckInSpotModal = ({
     setIsCustomIconManual(false);
   };
 
+  // Cho phép nhấn phím Enter trong ô nhập để thêm nhanh hoạt động mà không gửi biểu mẫu chính
   const handleKeyDownActivity = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -259,10 +287,12 @@ const CheckInSpotModal = ({
     }
   };
 
+  // Cập nhật nội dung ghi chú cho một hoạt động trải nghiệm theo vị trí index
   const handleUpdateActivityNote = (index, noteText) => {
     const currentList = Array.isArray(checkInForm.hoatDongList) ? [...checkInForm.hoatDongList] : [];
     if (index >= 0 && index < currentList.length) {
       const item = currentList[index];
+      // Chuẩn hóa nếu phần tử cũ đang ở dạng chuỗi thuần sang dạng đối tượng đầy đủ
       currentList[index] = typeof item === 'string'
         ? { ten: item, icon: suggestActivityIcon(item), ghiChu: noteText, thuTu: index + 1 }
         : { ...item, ghiChu: noteText };
@@ -270,6 +300,7 @@ const CheckInSpotModal = ({
     }
   };
 
+  // Thay đổi biểu tượng (icon) cho một hoạt động trải nghiệm trong danh sách
   const handleUpdateActivityIcon = (index, iconKey) => {
     const currentList = Array.isArray(checkInForm.hoatDongList) ? [...checkInForm.hoatDongList] : [];
     if (index >= 0 && index < currentList.length) {
@@ -281,6 +312,7 @@ const CheckInSpotModal = ({
     }
   };
 
+  // Tự động gán lại biểu tượng phù hợp theo từ khóa tên cho toàn bộ hoạt động hiện có
   const handleAutoSuggestAllIcons = () => {
     const currentList = Array.isArray(checkInForm.hoatDongList) ? [...checkInForm.hoatDongList] : [];
     const updated = currentList.map((item, idx) => {
@@ -293,16 +325,19 @@ const CheckInSpotModal = ({
     setCheckInForm({ ...checkInForm, hoatDongList: updated });
   };
 
+  // Xóa một hoạt động trải nghiệm khỏi danh sách theo chỉ số
   const handleRemoveActivity = (indexToRemove) => {
     const currentList = Array.isArray(checkInForm.hoatDongList) ? [...checkInForm.hoatDongList] : [];
     const updated = currentList.filter((_, idx) => idx !== indexToRemove);
     setCheckInForm({ ...checkInForm, hoatDongList: updated });
   };
 
+  // Tìm đối tượng địa danh gốc đang được chọn tương ứng với locationId
   const selectedLocation = destinations.find(
     (d) => String(d.id) === String(checkInForm.locationId)
   );
 
+  // Kiểm tra tên điểm check-in và địa danh trực thuộc trước khi gọi hàm lưu
   const handleSubmit = (e) => {
     e.preventDefault();
     const trimmedName = (checkInForm.name || '').trim();
@@ -323,7 +358,7 @@ const CheckInSpotModal = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-sm animate-fadeIn overflow-y-auto">
       <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-100 text-slate-800 my-8 overflow-hidden flex flex-col max-h-[92vh]">
-        {/* Modal Header */}
+        {/* Phần tiêu đề modal và nút đóng */}
         <div className="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/70 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600">
@@ -347,9 +382,9 @@ const CheckInSpotModal = ({
           </button>
         </div>
 
-        {/* Modal Form Body */}
+        {/* Phần thân biểu mẫu có thanh cuộn dọc */}
         <form noValidate onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto flex-1">
-          {/* Validation Alert Banner (Tailwind Alert) */}
+          {/* Biểu ngữ cảnh báo khi biểu mẫu thiếu thông tin bắt buộc */}
           {formError && (
             <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-3 text-xs text-rose-800 animate-fadeIn">
               <AlertCircle size={18} className="text-rose-600 shrink-0 mt-0.5" />
@@ -367,7 +402,7 @@ const CheckInSpotModal = ({
             </div>
           )}
 
-          {/* Group 1: Tên & Địa danh gốc */}
+          {/* Nhóm 1: Tên điểm check-in và Địa danh trực thuộc */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1 h-5">
@@ -421,7 +456,7 @@ const CheckInSpotModal = ({
             </div>
           </div>
 
-          {/* Group 2: Nét độc đáo & Giờ mở cửa */}
+          {/* Nhóm 2: Nét nổi bật và Giờ mở cửa tham khảo */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5 h-5">
@@ -452,7 +487,7 @@ const CheckInSpotModal = ({
             </div>
           </div>
 
-          {/* Group 3: Giá vé & Địa chỉ */}
+          {/* Nhóm 3: Giá vé tham quan và Địa chỉ chi tiết */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5 h-5">
@@ -483,7 +518,7 @@ const CheckInSpotModal = ({
             </div>
           </div>
 
-          {/* Group 4: Tọa độ GPS */}
+          {/* Nhóm 4: Tọa độ GPS (Vĩ độ và Kinh độ) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5 h-5">
@@ -516,7 +551,7 @@ const CheckInSpotModal = ({
             </div>
           </div>
 
-          {/* Group 5: Mô tả chi tiết & trải nghiệm */}
+          {/* Nhóm 5: Mô tả chi tiết và trải nghiệm tại điểm check-in */}
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
               Mô tả chi tiết & trải nghiệm
@@ -530,7 +565,7 @@ const CheckInSpotModal = ({
             />
           </div>
 
-          {/* Group 6: Bộ sưu tập Media & Hình ảnh (MediaDiemThamQuan) */}
+          {/* Nhóm 6: Bộ sưu tập hình ảnh của điểm tham quan (MediaDiemThamQuan) */}
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
@@ -546,7 +581,7 @@ const CheckInSpotModal = ({
               Tải lên các hình ảnh của điểm tham quan. Ảnh đầu tiên (vị trí số 1) sẽ là <strong>Ảnh đại diện chính (Cover/Thumbnail)</strong>. Bạn có thể nhấn <em>"Đặt làm ảnh chính"</em> để đổi ảnh bìa.
             </p>
 
-            {/* Hidden multi-file input */}
+            {/* Ô chọn nhiều tệp ảnh ẩn, được kích hoạt bởi nút tải ảnh bên dưới */}
             <input
               ref={fileInputRef}
               type="file"
@@ -610,7 +645,7 @@ const CheckInSpotModal = ({
               </div>
             )}
 
-            {/* Lưới hiển thị các hình ảnh trong bộ sưu tập (Gallery Grid) */}
+            {/* Lưới hiển thị các hình ảnh trong bộ sưu tập hoặc trạng thái trống */}
             {mediaList.length === 0 ? (
               <div className="border-2 border-dashed border-slate-200 rounded-2xl p-6 text-center text-slate-400 bg-slate-50/50">
                 <ImageIcon size={32} className="mx-auto mb-2 text-slate-300" />
@@ -629,7 +664,7 @@ const CheckInSpotModal = ({
                         isPrimary ? 'ring-2 ring-sky-500 border-sky-500' : 'border-slate-200 hover:border-slate-300'
                       }`}
                     >
-                      {/* Image Thumbnail */}
+                      {/* Ảnh thu nhỏ của mục media */}
                       <div className="w-full h-24 overflow-hidden bg-slate-100">
                         <img
                           src={imgSrc}
@@ -642,7 +677,7 @@ const CheckInSpotModal = ({
                         />
                       </div>
 
-                      {/* Primary / Set Primary Badge & Action */}
+                      {/* Nhãn ảnh chính hoặc nút đặt làm ảnh chính kèm nút xóa */}
                       <div className="p-1.5 bg-white border-t border-slate-100 flex items-center justify-between gap-1">
                         {isPrimary ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded-md">
@@ -660,7 +695,7 @@ const CheckInSpotModal = ({
                           </button>
                         )}
 
-                        {/* Delete single media button */}
+                        {/* Nút xóa riêng từng hình ảnh khỏi bộ sưu tập */}
                         <button
                           type="button"
                           onClick={() => handleRemoveMedia(idx)}
@@ -671,7 +706,7 @@ const CheckInSpotModal = ({
                         </button>
                       </div>
 
-                      {/* New file indicator */}
+                      {/* Nhãn đánh dấu tệp ảnh mới chọn từ máy tính chưa tải lên máy chủ */}
                       {item.file && (
                         <span className="absolute top-1.5 left-1.5 bg-emerald-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow">
                           Mới chọn
@@ -684,7 +719,7 @@ const CheckInSpotModal = ({
             )}
           </div>
 
-          {/* Group 7: Phân loại Loại hình du lịch (DiemThamQuan_LoaiHinh) */}
+          {/* Nhóm 7: Phân loại loại hình du lịch phù hợp (DiemThamQuan_LoaiHinh) */}
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1">
@@ -716,7 +751,7 @@ const CheckInSpotModal = ({
             </div>
           </div>
 
-          {/* Group 8: Hoạt động trải nghiệm */}
+          {/* Nhóm 8: Danh sách hoạt động trải nghiệm tại điểm check-in */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
@@ -761,7 +796,7 @@ const CheckInSpotModal = ({
               </div>
             </div>
 
-            {/* Form thêm hoạt động trải nghiệm riêng & ghi chú */}
+            {/* Biểu mẫu thêm hoạt động trải nghiệm riêng kèm chọn biểu tượng và ghi chú */}
             <div className="p-3.5 bg-amber-50/40 rounded-2xl border border-amber-200/60 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <span className="text-xs font-bold text-amber-900">
@@ -869,7 +904,7 @@ const CheckInSpotModal = ({
                           </span>
                         </div>
 
-                        {/* Ô nhập / hiển thị GhiChu */}
+                        {/* Ô nhập hoặc chỉnh sửa ghi chú riêng cho từng hoạt động */}
                         <div className="flex items-center gap-2 flex-1">
                           <input
                             type="text"
@@ -895,7 +930,7 @@ const CheckInSpotModal = ({
             </div>
           </div>
 
-          {/* Footer Actions */}
+          {/* Thanh chân biểu mẫu chứa nút hủy bỏ và nút lưu điểm check-in */}
           <div className="pt-4 border-t border-slate-100 flex justify-end gap-3 shrink-0">
             <button
               type="button"

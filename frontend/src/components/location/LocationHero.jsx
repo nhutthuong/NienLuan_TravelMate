@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 
+// Phần banner đầu trang chi tiết địa danh, hiển thị ảnh nền, thông tin nhận diện AI và các chỉ số tổng quan
 const LocationHero = ({
   location,
   isFromAI,
@@ -25,9 +26,10 @@ const LocationHero = ({
       className="relative min-h-[500px] md:h-[540px] rounded-3xl bg-cover bg-center overflow-hidden mb-10 flex items-end shadow-xl"
       style={{ backgroundImage: `url(${location.anhUrl || '/images/vinh_ha_long.jpg'})` }}
     >
+      {/* Lớp phủ chuyển sắc tối dần về phía dưới giúp chữ hiển thị nổi bật trên ảnh nền */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent"></div>
 
-      {/* AI Header Info */}
+      {/* Nhãn thông tin nhận diện từ mô hình AI ResNet50 và độ tin cậy */}
       {isFromAI && (
         <div className="absolute top-5 left-5 z-20 inline-flex items-center gap-2 bg-white/90 backdrop-blur-md px-4 py-2 rounded-full shadow-md">
           <span className="w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse"></span>
@@ -37,7 +39,7 @@ const LocationHero = ({
         </div>
       )}
 
-      {/* Top-Right Action Buttons */}
+      {/* Cụm nút thao tác nhanh ở góc trên bên phải: lưu yêu thích và quét ảnh AI mới */}
       <div className="absolute top-5 right-5 z-20 flex flex-wrap gap-2.5">
         <button
           onClick={onToggleWishlist}
@@ -65,8 +67,9 @@ const LocationHero = ({
         </button>
       </div>
 
-      {/* Hero Content */}
+      {/* Nội dung chính trên banner: các thẻ phân loại, tên địa danh và hàng chỉ số nhanh */}
       <div className="relative z-10 p-6 sm:p-10 w-full text-white">
+        {/* Danh sách huy hiệu: danh hiệu, tỉnh thành, tối đa 3 loại hình và nhãn khớp sở thích */}
         <div className="flex flex-wrap gap-2 mb-3">
           {location.danhHieu && (
             <span className="px-3 py-1 rounded-md text-xs font-bold bg-emerald-600 text-white shadow-sm">
@@ -99,7 +102,7 @@ const LocationHero = ({
           {location.ten}
         </h1>
 
-        {/* Metrics Row */}
+        {/* Hàng 4 chỉ số tổng quan: tọa độ, quy mô, thời điểm đẹp nhất và số lượng dịch vụ */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 text-white drop-shadow-md border-t border-white/20 pt-4">
           <div className="flex flex-col">
             <span className="text-xs text-sky-200 flex items-center gap-1">

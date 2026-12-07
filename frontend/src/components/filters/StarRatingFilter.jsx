@@ -1,6 +1,7 @@
 import React from 'react';
 import { Star, Check } from 'lucide-react';
 
+// Component bộ lọc khách sạn theo hạng sao (cho phép chọn nhiều mức sao cùng lúc)
 const StarRatingFilter = ({
   selectedStars = [],
   starCounts = {},
@@ -11,6 +12,7 @@ const StarRatingFilter = ({
 }) => {
   return (
     <div className="pb-6 border-b border-slate-100">
+      {/* Tiêu đề mục lọc hạng sao và nút bỏ chọn nhanh khi có ít nhất một hạng sao được chọn */}
       <div className="flex items-center justify-between mb-3">
         <h3 className="font-extrabold text-slate-900 text-xs sm:text-sm uppercase tracking-wider">
           {title}
@@ -26,8 +28,10 @@ const StarRatingFilter = ({
         )}
       </div>
 
+      {/* Danh sách các tùy chọn hạng sao kèm biểu tượng ngôi sao và số lượng khách sạn tương ứng */}
       <div className="space-y-2">
         {stars.map((starNum) => {
+          // Kiểm tra hạng sao hiện tại có đang được chọn và lấy số lượng thống kê tương ứng
           const isChecked = selectedStars.includes(starNum);
           const count = starCounts[starNum] !== undefined ? starCounts[starNum] : 0;
 
@@ -43,6 +47,7 @@ const StarRatingFilter = ({
               }`}
             >
               <div className="flex items-center gap-2.5">
+                {/* Ô checkbox hiển thị trạng thái đã chọn của hạng sao */}
                 <span
                   className={`w-4 h-4 rounded-[4px] flex items-center justify-center transition-all ${
                     isChecked ? 'bg-amber-500 text-white' : 'border border-slate-300 bg-white'
@@ -51,6 +56,7 @@ const StarRatingFilter = ({
                   {isChecked && <Check size={11} className="stroke-[3.5]" />}
                 </span>
 
+                {/* Hàng biểu tượng ngôi sao tương ứng với số sao (starNum) */}
                 <div className="flex items-center gap-0.5 text-amber-400">
                   {Array.from({ length: starNum }).map((_, i) => (
                     <Star key={i} size={15} className="fill-amber-400 text-amber-400" />
@@ -71,5 +77,6 @@ const StarRatingFilter = ({
   );
 };
 
+// Dùng React.memo để tránh render lại không cần thiết khi props không đổi
 export default React.memo(StarRatingFilter);
 

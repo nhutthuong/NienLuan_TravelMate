@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Clock, Ticket, Star, Heart, Sparkles, ChevronRight, Trash2, MapPin } from 'lucide-react';
 
+// Thẻ hiển thị thông tin tóm tắt của một điểm tham quan, hỗ trợ chế độ gọn (isCompact)
 const AttractionCard = ({
   spot,
   matchedList = [],
@@ -13,6 +14,7 @@ const AttractionCard = ({
 }) => {
   const navigate = useNavigate();
 
+  // Chuẩn hóa các trường dữ liệu từ nhiều định dạng API khác nhau (camelCase và snake_case)
   const spotId = spot.maDiemTQ || spot.madiemtq;
   const spotImg = spot.anhDaiDien || spot.anh_dai_dien || defaultImage;
   const spotName = spot.ten || spot.name;
@@ -26,6 +28,7 @@ const AttractionCard = ({
   const isFav = Boolean(spot.isFavorited || spot.is_favorited);
   const categories = Array.isArray(spot.loaiHinh) ? spot.loaiHinh : [];
 
+  // Điều hướng tới trang chi tiết điểm tham quan (ưu tiên callback tùy chỉnh nếu có)
   const handleCardClick = () => {
     if (onNavigate) {
       onNavigate(spotId);
@@ -41,19 +44,20 @@ const AttractionCard = ({
         isCompact ? 'h-full' : ''
       }`}
     >
-      {/* Image & Overlays */}
+      {/* Khu vực ảnh đại diện và các huy hiệu nổi phía trên */}
       <div className={`relative overflow-hidden bg-slate-100 ${isCompact ? 'h-48' : 'h-56'}`}>
         <img
           src={spotImg}
           alt={spotName}
           onError={(e) => {
+            // Chuyển sang ảnh mặc định nếu ảnh gốc tải thất bại
             e.currentTarget.onerror = null;
             e.currentTarget.src = defaultImage;
           }}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
 
-        {/* Destination Badge */}
+        {/* Huy hiệu tên địa danh hoặc tỉnh thành */}
         {destinationName && (
           <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-sm text-sky-900 text-xs sm:text-sm font-bold px-3 py-1 rounded-lg shadow-sm flex items-center gap-1.5 z-10">
             <MapPin size={13} className="text-sky-700" />
@@ -61,7 +65,7 @@ const AttractionCard = ({
           </div>
         )}
 
-        {/* Matched Preference Badge */}
+        {/* Huy hiệu hiển thị các sở thích trùng khớp với người dùng */}
         {matchedList && matchedList.length > 0 && (
           <div className="absolute top-12 left-3 z-10 max-w-[85%]">
             <div className="bg-slate-900/90 backdrop-blur-md text-amber-300 text-xs font-semibold px-3 py-1.5 rounded-xl shadow-md border border-amber-300/40 flex items-center gap-1.5">
@@ -71,11 +75,12 @@ const AttractionCard = ({
           </div>
         )}
 
-        {/* Action Button: onRemove (Trash) or onToggleWishlist (Heart) */}
+        {/* Nút thao tác góc trên phải: xóa khỏi danh sách hoặc lưu/bỏ lưu yêu thích */}
         {onRemove ? (
           <button
             type="button"
             onClick={(e) => {
+              // Ngăn sự kiện click lan ra thẻ cha gây chuyển trang
               e.stopPropagation();
               onRemove(spot);
             }}
@@ -102,7 +107,7 @@ const AttractionCard = ({
           </button>
         ) : null}
 
-        {/* Rating Floating Badge */}
+        {/* Huy hiệu điểm đánh giá và số lượng nhận xét */}
         <div className="absolute bottom-3 left-3 z-10">
           <span className="inline-flex items-center gap-1 bg-black/60 backdrop-blur-sm text-amber-300 px-2.5 py-1 rounded-full text-xs font-bold shadow-sm">
             <Star size={13} className="fill-amber-300 text-amber-300" />
@@ -112,10 +117,10 @@ const AttractionCard = ({
         </div>
       </div>
 
-      {/* Content Section */}
+      {/* Phần nội dung thông tin chi tiết của điểm tham quan */}
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
         <div>
-          {/* Categories */}
+          {/* Danh sách thẻ loại hình du lịch (hiển thị tối đa 2 thẻ đầu tiên) */}
           {categories.length > 0 && (
             <div className="flex flex-wrap gap-1.5 mb-2">
               {categories.slice(0, 2).map((cat, i) => (
@@ -134,19 +139,19 @@ const AttractionCard = ({
             </div>
           )}
 
-          {/* Title */}
+          {/* Tên điểm tham quan */}
           <h3 className="text-lg sm:text-xl font-bold text-slate-900 group-hover:text-sky-700 transition-colors line-clamp-1 mb-1.5">
             {spotName}
           </h3>
 
-          {/* Highlight / Description */}
+          {/* Điểm nổi bật hoặc mô tả ngắn */}
           {highlight && (
             <p className="text-slate-500 text-xs sm:text-sm line-clamp-2 leading-relaxed mb-3">
               {highlight}
             </p>
           )}
 
-          {/* Activities / Experiences */}
+          {/* Danh sách tối đa 3 hoạt động, trải nghiệm nổi bật */}
           {Array.isArray(spot.hoatDong) && spot.hoatDong.length > 0 && (
             <div className="mb-3">
               <div className="flex flex-wrap gap-1.5">
@@ -169,9 +174,9 @@ const AttractionCard = ({
           )}
         </div>
 
-        {/* Details & Hours / Ticket Footer */}
+        {/* Phần chân thẻ: giờ mở cửa, giá vé và nút xem chi tiết */}
         <div className="border-t border-slate-100 pt-3 space-y-2 mt-auto text-xs">
-          {/* Hours */}
+          {/* Thông tin giờ mở cửa */}
           <div className="flex items-center justify-between gap-2 text-slate-600">
             <span className="flex items-center gap-1.5 text-slate-400 whitespace-nowrap shrink-0">
               <Clock size={13} />
@@ -180,7 +185,7 @@ const AttractionCard = ({
             <span className="font-semibold text-slate-800 truncate text-right">{hours}</span>
           </div>
 
-          {/* Ticket */}
+          {/* Thông tin giá vé tham quan */}
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-slate-400 whitespace-nowrap shrink-0">
               <Ticket size={13} />
@@ -191,7 +196,7 @@ const AttractionCard = ({
             </span>
           </div>
 
-          {/* Action Row */}
+          {/* Hàng chứa nút chuyển đến trang chi tiết */}
           <div className="pt-2 flex justify-end">
             <button
               type="button"
@@ -211,5 +216,6 @@ const AttractionCard = ({
   );
 };
 
+// Bọc React.memo để hạn chế render lại không cần thiết khi danh sách lớn
 export default React.memo(AttractionCard);
 

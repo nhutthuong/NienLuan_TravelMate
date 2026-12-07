@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 
+// Danh sách các mốc bán kính lọc địa điểm lân cận (tính theo mét; null là không giới hạn bán kính)
 const RADIUS_OPTIONS = [
   { label: '1 km', value: 1000 },
   { label: '3 km', value: 3000 },
@@ -16,6 +17,7 @@ const RADIUS_OPTIONS = [
   { label: 'Tất cả', value: null },
 ];
 
+// Khối gợi ý các điểm check-in và khách sạn lân cận có bộ lọc bán kính và loại hình
 const ServiceNearby = ({
   serviceId,
   isHotel,
@@ -23,12 +25,17 @@ const ServiceNearby = ({
   onNavigateService,
   formatCurrency,
 }) => {
+  // Bán kính tìm kiếm hiện tại (mặc định 5 km)
   const [radius, setRadius] = useState(5000);
-  const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'attraction' | 'hotel'
+  // Bộ lọc loại địa điểm: 'all' (tất cả), 'attraction' (điểm check-in), 'hotel' (khách sạn)
+  const [typeFilter, setTypeFilter] = useState('all');
+  // Toàn bộ danh sách địa điểm lân cận trả về từ API
   const [allItems, setAllItems] = useState([]);
+  // Trạng thái đang tải và trạng thái lỗi khi gọi API
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
+  // Gọi API lấy danh sách địa điểm lân cận tùy theo dịch vụ hiện tại là khách sạn hay điểm tham quan
   const fetchNearby = useCallback(async () => {
     if (!serviceId) return;
     try {
@@ -45,10 +52,12 @@ const ServiceNearby = ({
     }
   }, [serviceId, isHotel]);
 
+  // Tự động tải lại danh sách lân cận mỗi khi mã dịch vụ hoặc loại dịch vụ thay đổi
   useEffect(() => {
     fetchNearby();
   }, [fetchNearby]);
 
+  // Lọc danh sách địa điểm nằm trong phạm vi bán kính đang chọn (giữ cả mục chưa có khoảng cách)
   const itemsInRadius = useMemo(() => {
     if (radius === null) return allItems;
     const maxKm = radius / 1000;
@@ -57,11 +66,13 @@ const ServiceNearby = ({
     );
   }, [allItems, radius]);
 
+  // Tiếp tục lọc danh sách trong bán kính theo loại hình đang được chọn
   const filteredItems = useMemo(() => {
     if (typeFilter === 'all') return itemsInRadius;
     return itemsInRadius.filter((item) => item.type === typeFilter);
   }, [itemsInRadius, typeFilter]);
 
+  // Đếm số lượng điểm check-in và khách sạn trong bán kính hiện tại để hiển thị trên từng tab
   const attractionCount = useMemo(
     () => itemsInRadius.filter((i) => i.type === 'attraction').length,
     [itemsInRadius]
@@ -73,7 +84,7 @@ const ServiceNearby = ({
 
   return (
     <section className="bg-white p-6 sm:p-7 rounded-3xl border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] space-y-5">
-      {/* Header & Radius Switcher */}
+      {/* Tiêu đề khối và thanh chọn bán kính tìm kiếm */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-xl sm:text-2xl font-bold text-gray-900 flex items-center gap-2">
@@ -85,6 +96,7 @@ const ServiceNearby = ({
           </p>
         </div>
 
+        {/* Cụm nút chuyển đổi mốc bán kính */}
         <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs font-semibold shrink-0 self-start sm:self-center whitespace-nowrap">
           {RADIUS_OPTIONS.map((opt) => (
             <button
@@ -103,7 +115,7 @@ const ServiceNearby = ({
         </div>
       </div>
 
-      {/* Type Filter Tabs */}
+      {/* Thanh tab lọc theo loại hình địa điểm kèm số lượng tương ứng */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
         <button
           type="button"
@@ -165,14 +177,16 @@ const ServiceNearby = ({
         </button>
       </div>
 
-      {/* Content */}
+      {/* Khu vực nội dung chính: hiển thị theo 4 trạng thái (đang tải, lỗi, rỗng, có dữ liệu) */}
       {loading ? (
+        /* Khung chờ dạng skeleton khi đang tải danh sách địa điểm */
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {[...Array(4)].map((_, idx) => (
             <div key={idx} className="h-24 rounded-2xl bg-slate-100 animate-pulse" />
           ))}
         </div>
       ) : error ? (
+        /* Thông báo lỗi kèm nút gọi lại API */
         <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-2">
           <p className="text-sm font-semibold text-slate-700">
             Chưa thể tải danh sách địa điểm lân cận lúc này.
@@ -187,6 +201,7 @@ const ServiceNearby = ({
           </button>
         </div>
       ) : filteredItems.length === 0 ? (
+        /* Trạng thái không có kết quả trong bộ lọc hiện tại; cho phép mở rộng xem tất cả cùng khu vực */
         <div className="p-6 rounded-2xl bg-slate-50 border border-slate-100 text-center space-y-2.5">
           <p className="text-sm text-slate-500">
             {radius !== null
@@ -207,6 +222,7 @@ const ServiceNearby = ({
           )}
         </div>
       ) : (
+        /* Lưới danh sách thẻ địa điểm lân cận; nhấn vào thẻ để điều hướng sang trang chi tiết */
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {filteredItems.map((item) => (
             <div
@@ -214,6 +230,7 @@ const ServiceNearby = ({
               onClick={() => onNavigateService(item.type, item.id)}
               className="group flex items-center gap-3.5 p-3 rounded-2xl bg-slate-50/80 hover:bg-sky-50/60 border border-slate-200/80 hover:border-sky-300 transition-all cursor-pointer"
             >
+              {/* Ảnh thu nhỏ của địa điểm; tự động chuyển sang ảnh mặc định nếu đường dẫn lỗi */}
               <div className="w-20 h-20 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-200">
                 <img
                   src={item.anhUrl || '/images/vinh_ha_long.jpg'}
@@ -226,6 +243,7 @@ const ServiceNearby = ({
                 />
               </div>
               <div className="min-w-0 flex-1">
+                {/* Nhãn phân loại dịch vụ và khoảng cách so với dịch vụ hiện tại */}
                 <div className="flex items-center gap-1.5 flex-wrap mb-1">
                   <span
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
@@ -249,10 +267,12 @@ const ServiceNearby = ({
                   )}
                 </div>
 
+                {/* Tên địa điểm lân cận */}
                 <h3 className="font-bold text-sm text-slate-900 group-hover:text-sky-700 truncate transition-colors">
                   {item.ten}
                 </h3>
 
+                {/* Điểm đánh giá sao và mức giá tham khảo hoặc giá vé */}
                 <div className="flex items-center justify-between gap-2 mt-1.5 text-xs">
                   <span className="inline-flex items-center gap-1 font-bold text-amber-600">
                     <Star className="w-3 h-3 fill-amber-400 text-amber-400" />

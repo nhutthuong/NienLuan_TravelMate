@@ -1,3 +1,4 @@
+// Tab kiểm duyệt và quản lý đánh giá, bình luận của thành viên kèm bộ lọc đa chiều và modal chi tiết
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { 
@@ -24,14 +25,15 @@ const ReviewsTab = ({
   onToggleReviewStatus,
   onDeleteReview
 }) => {
+  // Các bộ lọc theo loại đối tượng, mức sao, trạng thái duyệt và đánh giá đang mở modal xem chi tiết
   const [filterType, setFilterType] = useState('all'); // 'all', 'hotel', 'attraction'
   const [filterRating, setFilterRating] = useState('all'); // 'all', '5', '4', '3', 'low'
   const [filterStatus, setFilterStatus] = useState('all'); // 'all', 'Approved', 'Flagged'
   const [selectedReview, setSelectedReview] = useState(null);
 
-  // Lọc dữ liệu theo tìm kiếm và bộ lọc đa chiều
+  // Lọc danh sách đánh giá theo từ khóa tìm kiếm và 3 tiêu chí lọc kết hợp
   const filteredReviews = reviews.filter((rev) => {
-    // 1. Tìm kiếm theo text
+    // 1. Khớp từ khóa trên tên người dùng, email, tên đối tượng, địa danh hoặc nội dung bình luận
     const matchesSearch = 
       rev.userName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       rev.userEmail.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -41,18 +43,18 @@ const ReviewsTab = ({
 
     if (!matchesSearch) return false;
 
-    // 2. Lọc theo loại đối tượng
+    // 2. Lọc theo loại đối tượng được đánh giá (khách sạn hoặc điểm tham quan)
     if (filterType !== 'all' && rev.targetType !== filterType) {
       return false;
     }
 
-    // 3. Lọc theo số sao
+    // 3. Lọc theo khoảng điểm sao đánh giá
     if (filterRating === '5' && rev.rating < 5.0) return false;
     if (filterRating === '4' && (rev.rating < 4.0 || rev.rating >= 5.0)) return false;
     if (filterRating === '3' && (rev.rating < 3.0 || rev.rating >= 4.0)) return false;
     if (filterRating === 'low' && rev.rating >= 3.0) return false;
 
-    // 4. Lọc theo trạng thái kiểm duyệt
+    // 4. Lọc theo trạng thái kiểm duyệt (đã duyệt hiển thị hay nghi vấn spam)
     if (filterStatus !== 'all' && rev.status !== filterStatus) {
       return false;
     }
@@ -60,7 +62,7 @@ const ReviewsTab = ({
     return true;
   });
 
-  // Tính toán chỉ số thống kê nhanh
+  // Tính toán các chỉ số tổng quan nhanh cho thanh thống kê đầu tab
   const totalCount = reviews.length;
   const hotelCount = reviews.filter(r => r.targetType === 'hotel').length;
   const attractionCount = reviews.filter(r => r.targetType === 'attraction').length;
@@ -71,7 +73,7 @@ const ReviewsTab = ({
 
   return (
     <div className="space-y-6">
-      {/* Mini Overview Bar */}
+      {/* Hàng thẻ thống kê nhanh: tổng đánh giá, điểm trung bình, phân loại và số bình luận cần xử lý */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
           <div>
@@ -121,11 +123,11 @@ const ReviewsTab = ({
         </div>
       </div>
 
-      {/* Main Table Container */}
+      {/* Khung chính chứa thanh tìm kiếm/lọc và bảng danh sách đánh giá */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-        {/* Filter and Search Bar */}
+        {/* Thanh tìm kiếm và các bộ lọc dropdown */}
         <div className="p-5 border-b border-slate-100 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-          {/* Search Box */}
+          {/* Ô tìm kiếm từ khóa */}
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
             <input
@@ -137,9 +139,9 @@ const ReviewsTab = ({
             />
           </div>
 
-          {/* Filter Dropdowns */}
+          {/* Cụm bộ lọc dropdown theo phân loại, số sao và trạng thái */}
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* Filter by Target Type */}
+            {/* Bộ lọc theo loại đối tượng đánh giá */}
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-slate-500 hidden sm:inline">Phân loại:</span>
               <select
@@ -153,7 +155,7 @@ const ReviewsTab = ({
               </select>
             </div>
 
-            {/* Filter by Stars */}
+            {/* Bộ lọc theo mức số sao */}
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-slate-500 hidden sm:inline">Số sao:</span>
               <select
@@ -169,7 +171,7 @@ const ReviewsTab = ({
               </select>
             </div>
 
-            {/* Filter by Status */}
+            {/* Bộ lọc theo trạng thái kiểm duyệt */}
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-slate-500 hidden sm:inline">Trạng thái:</span>
               <select
@@ -185,7 +187,7 @@ const ReviewsTab = ({
           </div>
         </div>
 
-        {/* Table Content */}
+        {/* Bảng hiển thị danh sách đánh giá sau khi lọc */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-slate-600">
             <thead className="bg-slate-50/80 border-b border-slate-100 text-xs font-bold text-slate-500 uppercase tracking-wider">
@@ -210,12 +212,12 @@ const ReviewsTab = ({
               ) : (
                 filteredReviews.map((rev) => (
                   <tr key={rev.id} className="hover:bg-slate-50/70 transition-colors">
-                    {/* ID */}
+                    {/* Mã định danh đánh giá */}
                     <td className="py-4 px-5 font-mono text-xs font-bold text-slate-400 whitespace-nowrap">
                       #{rev.id}
                     </td>
 
-                    {/* Member */}
+                    {/* Thông tin thành viên gửi đánh giá (ảnh đại diện dự phòng nếu URL lỗi) */}
                     <td className="py-4 px-5">
                       <div className="flex items-center gap-3">
                         <img
@@ -238,7 +240,7 @@ const ReviewsTab = ({
                       </div>
                     </td>
 
-                    {/* Target */}
+                    {/* Loại đối tượng, địa danh gốc và tên mục được đánh giá */}
                     <td className="py-4 px-5">
                       <div>
                         <div className="flex items-center gap-1.5 mb-1">
@@ -259,7 +261,7 @@ const ReviewsTab = ({
                       </div>
                     </td>
 
-                    {/* Rating & Comment */}
+                    {/* Điểm sao trực quan và trích đoạn 2 dòng nội dung bình luận */}
                     <td className="py-4 px-5 max-w-md">
                       <div>
                         <div className="flex items-center gap-1 text-amber-500 mb-1">
@@ -280,7 +282,7 @@ const ReviewsTab = ({
                       </div>
                     </td>
 
-                    {/* Date */}
+                    {/* Thời gian gửi bình luận */}
                     <td className="py-4 px-5 whitespace-nowrap text-xs text-slate-500">
                       <div className="flex items-center gap-1">
                         <Clock size={12} className="text-slate-400" />
@@ -288,7 +290,7 @@ const ReviewsTab = ({
                       </div>
                     </td>
 
-                    {/* Status */}
+                    {/* Nhãn trạng thái kiểm duyệt hiện tại */}
                     <td className="py-4 px-5 whitespace-nowrap">
                       <span className={`px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border shadow-2xs transition-colors ${
                         rev.status === 'Approved'
@@ -309,10 +311,10 @@ const ReviewsTab = ({
                       </span>
                     </td>
 
-                    {/* Actions */}
+                    {/* Nhóm nút thao tác nhanh trên từng dòng */}
                     <td className="py-4 px-5 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1.5">
-                        {/* Xem chi tiết */}
+                        {/* Mở modal xem toàn bộ chi tiết bình luận */}
                         <button
                           onClick={() => setSelectedReview(rev)}
                           className="p-2 text-slate-400 hover:text-sky-600 hover:bg-sky-50 rounded-lg transition-colors"
@@ -321,7 +323,7 @@ const ReviewsTab = ({
                           <Eye size={16} />
                         </button>
 
-                        {/* Toggle Duyệt / Đánh dấu vi phạm */}
+                        {/* Chuyển đổi trạng thái giữa duyệt hiển thị và đánh dấu nghi vấn spam */}
                         <button
                           onClick={() => onToggleReviewStatus(rev.id)}
                           className={`p-2 rounded-lg transition-colors ${
@@ -338,7 +340,7 @@ const ReviewsTab = ({
                           )}
                         </button>
 
-                        {/* Xóa bình luận */}
+                        {/* Xóa vĩnh viễn bình luận */}
                         <button
                           onClick={() => onDeleteReview(rev.id)}
                           className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
@@ -356,10 +358,11 @@ const ReviewsTab = ({
         </div>
       </div>
 
-      {/* MODAL CHI TIẾT ĐÁNH GIÁ (RENDER TRỰC TIẾP RA BODY ĐỂ PHỦ KÍN 100% TOÀN BỘ VIEWPORT) */}
+      {/* Modal xem chi tiết đánh giá, render qua createPortal vào document.body để phủ kín toàn bộ màn hình */}
       {selectedReview && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 text-slate-800 animate-scaleUp">
+            {/* Tiêu đề modal và nút đóng */}
             <div className="flex justify-between items-center pb-4 border-b border-slate-100">
               <h3 className="text-lg font-bold font-heading text-slate-800 flex items-center gap-2">
                 <MessageSquare size={18} className="text-sky-600" />
@@ -374,7 +377,7 @@ const ReviewsTab = ({
             </div>
 
             <div className="py-4 space-y-4">
-              {/* User info */}
+              {/* Thông tin người gửi đánh giá */}
               <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
                 <img
                   src={selectedReview.userAvatar && !selectedReview.userAvatar.includes('photo-1535713875002') ? selectedReview.userAvatar : '/images/default-avatar.svg'}
@@ -392,7 +395,7 @@ const ReviewsTab = ({
                 </div>
               </div>
 
-              {/* Target info */}
+              {/* Thông tin đối tượng và địa danh được đánh giá */}
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="p-3 bg-sky-50/50 rounded-xl border border-sky-100">
                   <span className="text-slate-400 block font-medium">Đối tượng:</span>
@@ -404,7 +407,7 @@ const ReviewsTab = ({
                 </div>
               </div>
 
-              {/* Rating stars */}
+              {/* Điểm số đánh giá bằng sao */}
               <div>
                 <span className="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1.5">
                   Điểm số đánh giá
@@ -425,7 +428,7 @@ const ReviewsTab = ({
                 </div>
               </div>
 
-              {/* Comment text */}
+              {/* Toàn bộ nội dung bình luận */}
               <div>
                 <span className="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1.5">
                   Nội dung bình luận
@@ -435,7 +438,7 @@ const ReviewsTab = ({
                 </div>
               </div>
 
-              {/* Status info */}
+              {/* Trạng thái kiểm duyệt hiện tại */}
               <div className="flex items-center justify-between pt-2">
                 <span className="text-xs text-slate-500 font-medium">Trạng thái hiện tại:</span>
                 <span className={`px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border ${
@@ -458,7 +461,7 @@ const ReviewsTab = ({
               </div>
             </div>
 
-            {/* Actions footer */}
+            {/* Chân modal: nút xóa, nút chuyển đổi trạng thái duyệt và nút đóng */}
             <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
               <button
                 type="button"

@@ -1,3 +1,4 @@
+// Tab quản lý danh sách thành viên, theo dõi hoạt động và khóa/mở khóa tài khoản
 import React from 'react';
 import { Search, Lock, Unlock, CheckCircle, AlertTriangle } from 'lucide-react';
 
@@ -9,7 +10,7 @@ const UsersTab = ({
 }) => {
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-      {/* Header bar */}
+      {/* Thanh tìm kiếm thành viên và hiển thị tổng số tài khoản */}
       <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
@@ -26,7 +27,7 @@ const UsersTab = ({
         </div>
       </div>
 
-      {/* Table */}
+      {/* Bảng thông tin chi tiết và thao tác kiểm soát tài khoản thành viên */}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm text-slate-600">
           <thead className="bg-slate-50/80 border-b border-slate-100 text-xs font-bold text-slate-500 uppercase tracking-wider">
@@ -51,15 +52,18 @@ const UsersTab = ({
             ) : (
               users.map((user) => (
                 <tr key={user.id} className="hover:bg-slate-50/70 transition-colors">
+                  {/* Mã định danh người dùng */}
                   <td className="py-4 px-5 font-mono text-xs font-bold text-slate-400">
                     #{user.id}
                   </td>
+                  {/* Họ tên và địa chỉ email */}
                   <td className="py-4 px-5">
                     <div>
                       <span className="font-bold text-slate-800 block">{user.name}</span>
                       <span className="text-xs text-slate-400">{user.email}</span>
                     </div>
                   </td>
+                  {/* Vai trò tài khoản (Admin nổi bật màu xanh đậm) */}
                   <td className="py-4 px-5">
                     <span className={`px-2.5 py-1 rounded-md text-xs font-bold ${
                       user.role === 'Admin' ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-700'
@@ -67,15 +71,18 @@ const UsersTab = ({
                       {user.role}
                     </span>
                   </td>
+                  {/* Số lượt quét ảnh AI và số mục đã lưu yêu thích */}
                   <td className="py-4 px-5 font-semibold text-slate-700">
                     {user.scansCount} ảnh
                   </td>
                   <td className="py-4 px-5 font-semibold text-slate-700">
                     {user.wishlistCount} mục
                   </td>
+                  {/* Ngày tạo tài khoản */}
                   <td className="py-4 px-5 text-xs text-slate-500">
                     {user.joinedDate}
                   </td>
+                  {/* Trạng thái hoạt động hay đã bị khóa */}
                   <td className="py-4 px-5">
                     <span className={`px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1 ${
                       user.status === 'Active' 
@@ -86,6 +93,7 @@ const UsersTab = ({
                       <span>{user.status === 'Active' ? 'Hoạt động' : 'Đã khóa'}</span>
                     </span>
                   </td>
+                  {/* Nút khóa/mở khóa tài khoản (không áp dụng cho tài khoản Admin) */}
                   <td className="py-4 px-5 text-right">
                     {user.role !== 'Admin' ? (
                       <button

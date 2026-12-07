@@ -1,3 +1,5 @@
+// Trang quản trị hệ thống TravelMate: quản lý địa danh, điểm check-in, khách sạn/dịch vụ,
+// kiểm duyệt đánh giá, quản lý người dùng và xem thống kê nhận diện AI ResNet50.
 import React, { useState, useEffect } from 'react';
 import {
   AlertTriangle,
@@ -27,37 +29,37 @@ import AnalyticsTab from '../components/admin/AnalyticsTab';
 import api from '../services/api';
 
 const Admin = () => {
-  // Navigation & UI States
-  const [activeTab, setActiveTab] = useState('destinations'); // 'destinations', 'checkins', 'services', 'reviews', 'users', 'analytics'
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  // Trạng thái điều hướng và bố cục giao diện quản trị
+  const [activeTab, setActiveTab] = useState('destinations'); // Tab đang mở: 'destinations', 'checkins', 'services', 'reviews', 'users', 'analytics'
+  const [searchQuery, setSearchQuery] = useState(''); // Từ khóa lọc dữ liệu trên từng tab
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false); // Trạng thái thu gọn hoặc mở rộng thanh điều hướng bên trái
 
-  // Data States (khoi tao rong, 100% du lieu dong bo truc tiep tu Co so du lieu)
+  // Trạng thái lưu trữ dữ liệu chính (khởi tạo rỗng, đồng bộ trực tiếp từ cơ sở dữ liệu qua API)
   const [destinations, setDestinations] = useState([]);
   const [services, setServices] = useState([]);
   const [checkInSpots, setCheckInSpots] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [users, setUsers] = useState([]);
-  const [stats, setStats] = useState(null);
-  const [isDataLoading, setIsDataLoading] = useState(true);
+  const [stats, setStats] = useState(null); // Dữ liệu thống kê tổng quan và hiệu năng AI
+  const [isDataLoading, setIsDataLoading] = useState(true); // Cờ hiển thị trạng thái đang tải dữ liệu ban đầu
 
-  // Modals thông báo & xác nhận lịch sự thay cho alert / confirm
-  const [aiProtectedDest, setAiProtectedDest] = useState(null); // Khi bấm xóa 10 địa danh gốc AI
-  const [destToDelete, setDestToDelete] = useState(null);       // Khi xác nhận xóa địa danh mở rộng
+  // Các hộp thoại thông báo và xác nhận lịch sự thay thế cho alert / confirm mặc định của trình duyệt
+  const [aiProtectedDest, setAiProtectedDest] = useState(null); // Khi quản trị viên bấm xóa một trong 10 địa danh gốc của AI
+  const [destToDelete, setDestToDelete] = useState(null);       // Địa danh mở rộng đang chờ xác nhận xóa
   const [isDeletingDest, setIsDeletingDest] = useState(false);
-  const [serviceToDelete, setServiceToDelete] = useState(null); // Khi xác nhận xóa khách sạn
+  const [serviceToDelete, setServiceToDelete] = useState(null); // Khách sạn / dịch vụ đang chờ xác nhận xóa
   const [isDeletingService, setIsDeletingService] = useState(false);
-  const [reviewToDelete, setReviewToDelete] = useState(null);   // Khi xác nhận xóa bình luận
+  const [reviewToDelete, setReviewToDelete] = useState(null);   // Đánh giá / bình luận đang chờ xác nhận xóa
   const [isDeletingReview, setIsDeletingReview] = useState(false);
-  const [adminProtectedNotice, setAdminProtectedNotice] = useState(false); // Khi cố khóa Admin khác
-  const [userToToggle, setUserToToggle] = useState(null);       // Khi xác nhận khóa / mở khóa tài khoản
+  const [adminProtectedNotice, setAdminProtectedNotice] = useState(false); // Cảnh báo khi cố khóa tài khoản quản trị viên khác
+  const [userToToggle, setUserToToggle] = useState(null);       // Tài khoản người dùng đang chờ xác nhận khóa hoặc mở khóa
   const [isTogglingUser, setIsTogglingUser] = useState(false);
-  const [generalNotice, setGeneralNotice] = useState(null);     // Thông báo lỗi/cảnh báo lịch sự { title, message }
+  const [generalNotice, setGeneralNotice] = useState(null);     // Hộp thoại thông báo lỗi hoặc cảnh báo chung dạng { title, message }
 
-  // Modals & Form States: Địa danh
-  const [editingDestination, setEditingDestination] = useState(null);
+  // Trạng thái hộp thoại và biểu mẫu quản lý Địa danh
+  const [editingDestination, setEditingDestination] = useState(null); // Null là thêm mới, có giá trị là đang chỉnh sửa địa danh tương ứng
   const [isDestModalOpen, setIsDestModalOpen] = useState(false);
-  const [allCategories, setAllCategories] = useState([]);
+  const [allCategories, setAllCategories] = useState([]); // Danh mục loại hình du lịch dùng chung cho địa danh, điểm check-in và khách sạn
   const [isSavingDest, setIsSavingDest] = useState(false);
   const [destForm, setDestForm] = useState({
     id: '',
@@ -74,12 +76,12 @@ const Admin = () => {
     categories: ['Thiên nhiên'],
   });
 
-  // Modals & Form States: Điểm Check-in con
+  // Trạng thái hộp thoại và biểu mẫu quản lý Điểm Check-in con
   const [editingCheckIn, setEditingCheckIn] = useState(null);
   const [isCheckInModalOpen, setIsCheckInModalOpen] = useState(false);
-  const [allActivities, setAllActivities] = useState([]);
+  const [allActivities, setAllActivities] = useState([]); // Danh sách hoạt động trải nghiệm gợi ý từ cơ sở dữ liệu
   const [isSavingCheckIn, setIsSavingCheckIn] = useState(false);
-  const [spotToDelete, setSpotToDelete] = useState(null);
+  const [spotToDelete, setSpotToDelete] = useState(null); // Điểm check-in đang chờ xác nhận xóa
   const [isDeletingCheckIn, setIsDeletingCheckIn] = useState(false);
   const [checkInForm, setCheckInForm] = useState({
     id: '',
@@ -99,11 +101,11 @@ const Admin = () => {
     hoatDongList: [],
   });
 
-  // Modals & Form States: Khách sạn / Dịch vụ
+  // Trạng thái hộp thoại và biểu mẫu quản lý Khách sạn / Dịch vụ
   const [editingService, setEditingService] = useState(null);
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
   const [isSavingService, setIsSavingService] = useState(false);
-  const [allAmenities, setAllAmenities] = useState([]);
+  const [allAmenities, setAllAmenities] = useState([]); // Danh sách tiện nghi khách sạn lấy từ cơ sở dữ liệu
   const [serviceForm, setServiceForm] = useState({
     name: '',
     locationId: 'DD0001',
@@ -123,12 +125,14 @@ const Admin = () => {
   });
 
   // ================= NẠP DỮ LIỆU TỪ BACKEND API =================
+  // Tải đồng thời toàn bộ dữ liệu quản trị khi trang vừa được gắn vào cây DOM
   useEffect(() => {
-    let isMounted = true;
+    let isMounted = true; // Cờ kiểm tra component còn tồn tại để tránh cập nhật state sau khi hủy gắn
     setIsDataLoading(true);
 
     const loadAllData = async () => {
       try {
+        // Dùng Promise.allSettled để một API gặp lỗi không làm gián đoạn việc tải các mục dữ liệu khác
         const [catsRes, actsRes, amensRes, locsRes, attsRes, hotsRes, revsRes, usrsRes, statsRes] = await Promise.allSettled([
           api.locations?.getCategories ? api.locations.getCategories() : Promise.resolve([]),
           api.locations?.getActivities ? api.locations.getActivities() : Promise.resolve([]),
@@ -143,7 +147,7 @@ const Admin = () => {
 
         if (!isMounted) return;
 
-        // 0. Danh mục loại hình, Hoạt động & Tiện nghi
+        // 0. Danh mục loại hình, hoạt động và tiện nghi dùng chung cho các biểu mẫu
         if (catsRes.status === 'fulfilled' && Array.isArray(catsRes.value)) {
           setAllCategories(catsRes.value);
         }
@@ -151,13 +155,14 @@ const Admin = () => {
           setAllActivities(actsRes.value);
         }
         if (amensRes.status === 'fulfilled' && Array.isArray(amensRes.value)) {
+          // Loại bỏ các tiện nghi phòng tập gym/fitness không thuộc nhóm tiện nghi hiển thị chính
           const cleanAmens = amensRes.value.filter(
             (a) => !a.ten?.toLowerCase().includes('gym') && !a.ten?.toLowerCase().includes('fitness')
           );
           setAllAmenities(cleanAmens);
         }
 
-        // 1. Danh sách địa danh
+        // 1. Ánh xạ danh sách địa danh từ định dạng API sang cấu trúc giao diện quản trị
         if (locsRes.status === 'fulfilled' && Array.isArray(locsRes.value)) {
           const mappedLocs = locsRes.value.map((loc) => ({
             id: loc.maDiaDiem || loc.id,
@@ -180,7 +185,7 @@ const Admin = () => {
           setDestinations(mappedLocs);
         }
 
-        // 2. Điểm tham quan con
+        // 2. Ánh xạ danh sách điểm tham quan / check-in con trực thuộc từng địa danh
         if (attsRes.status === 'fulfilled' && Array.isArray(attsRes.value)) {
           const mappedAtts = attsRes.value.map((att) => ({
             id: att.maDiemTQ || att.id,
@@ -202,7 +207,7 @@ const Admin = () => {
           setCheckInSpots(mappedAtts);
         }
 
-        // 3. Khách sạn
+        // 3. Ánh xạ danh sách khách sạn / dịch vụ lưu trú kèm định dạng giá tiền và danh sách tiện nghi
         if (hotsRes.status === 'fulfilled' && Array.isArray(hotsRes.value)) {
           const mappedHots = hotsRes.value.map((hotel) => ({
             id: hotel.maKhachSan || hotel.id,
@@ -236,7 +241,7 @@ const Admin = () => {
           setServices(mappedHots);
         }
 
-        // 4. Đánh giá & kiểm duyệt
+        // 4. Ánh xạ danh sách đánh giá, chuẩn hóa ảnh đại diện mặc định và thời gian tạo
         if (revsRes.status === 'fulfilled' && revsRes.value) {
           const list = revsRes.value.data || (Array.isArray(revsRes.value) ? revsRes.value : []);
           if (list.length > 0) {
@@ -260,7 +265,7 @@ const Admin = () => {
           }
         }
 
-        // 5. Danh sách người dùng
+        // 5. Ánh xạ danh sách thành viên cùng số lượt quét AI, mục yêu thích và ngày tham gia
         if (usrsRes.status === 'fulfilled' && usrsRes.value) {
           const list = usrsRes.value.users || (Array.isArray(usrsRes.value) ? usrsRes.value : []);
           if (list.length > 0) {
@@ -278,7 +283,7 @@ const Admin = () => {
           }
         }
 
-        // 6. Số liệu thống kê
+        // 6. Lưu số liệu thống kê tổng quan và thống kê nhận diện từ máy chủ
         if (statsRes.status === 'fulfilled' && statsRes.value) {
           setStats(statsRes.value);
         }
@@ -293,12 +298,14 @@ const Admin = () => {
 
     loadAllData();
 
+    // Hủy đánh dấu khi component rời khỏi màn hình để ngăn rò rỉ bộ nhớ
     return () => {
       isMounted = false;
     };
   }, []);
 
   // ================= 1. XỬ LÝ ĐỊA DANH =================
+  // Mở hộp thoại thêm mới địa danh và đặt lại toàn bộ trường biểu mẫu về giá trị mặc định
   const handleOpenAddDest = () => {
     setEditingDestination(null);
     setDestForm({
@@ -320,6 +327,7 @@ const Admin = () => {
     setIsDestModalOpen(true);
   };
 
+  // Mở hộp thoại chỉnh sửa địa danh và nạp sẵn thông tin hiện có vào biểu mẫu
   const handleOpenEditDest = (dest) => {
     setEditingDestination(dest);
 
@@ -327,6 +335,7 @@ const Admin = () => {
       ? [...dest.maLoaiHinhList]
       : [];
 
+    // Nếu thiếu mảng mã loại hình thì suy ngược lại từ tên thể loại dựa trên danh mục chung
     if (maLoaiHinhList.length === 0 && Array.isArray(dest.categories) && dest.categories.length > 0 && allCategories.length > 0) {
       maLoaiHinhList = allCategories
         .filter(c => dest.categories.includes(c.ten))
@@ -352,13 +361,14 @@ const Admin = () => {
     setIsDestModalOpen(true);
   };
 
+  // Lưu địa danh (tạo mới hoặc cập nhật), bao gồm bước tải ảnh đại diện lên máy chủ nếu có tệp mới
   const handleSaveDestination = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     setIsSavingDest(true);
     try {
       let finalImageUrl = destForm.image || '/images/vinh_ha_long.jpg';
 
-      // Nếu người dùng chọn tải ảnh mới từ máy tính, upload trước
+      // Nếu người dùng chọn tải ảnh mới từ máy tính, tải ảnh lên trước để lấy đường dẫn lưu vào CSDL
       if (destForm.imageFile) {
         const uploadRes = await api.admin.uploadLocationImage(destForm.imageFile);
         if (uploadRes && (uploadRes.url || uploadRes.data?.url)) {
@@ -366,6 +376,7 @@ const Admin = () => {
         }
       }
 
+      // Chuẩn hóa dữ liệu gửi lên API: cắt khoảng trắng thừa và chuyển tọa độ sang kiểu số thực
       const payload = {
         ten: (destForm.name || '').trim(),
         tinhThanh: (destForm.province || '').trim(),
@@ -379,6 +390,7 @@ const Admin = () => {
         maLoaiHinhList: destForm.maLoaiHinhList || [],
       };
 
+      // Kiểm tra bắt buộc hai trường Tên địa danh và Tỉnh/Thành phố
       if (!payload.ten || !payload.tinhThanh) {
         setGeneralNotice({
           title: 'Thông tin chưa đầy đủ',
@@ -389,6 +401,7 @@ const Admin = () => {
       }
 
       if (editingDestination) {
+        // Trường hợp cập nhật địa danh đã tồn tại và đồng bộ lại vào danh sách hiển thị
         const res = await api.admin.updateLocation(editingDestination.id, payload);
         const updatedLoc = res?.data;
         setDestinations(prev => prev.map(d => {
@@ -412,6 +425,7 @@ const Admin = () => {
           return d;
         }));
       } else {
+        // Trường hợp thêm mới địa danh và nối bản ghi vừa tạo vào danh sách hiện tại
         const res = await api.admin.createLocation(payload);
         const createdLoc = res?.data;
         const createdId = createdLoc?.maDiaDiem || createdLoc?.madiadiem || `DD${String(destinations.length + 1).padStart(4, '0')}`;
@@ -446,6 +460,7 @@ const Admin = () => {
     }
   };
 
+  // Xử lý yêu cầu xóa địa danh: bảo vệ 10 địa danh gốc gắn với mô hình AI ResNet50 (DD0001–DD0010)
   const handleDeleteDestination = (id) => {
     const isAi = (typeof id === 'number' && id <= 10) ||
       (typeof id === 'string' && (
@@ -459,6 +474,7 @@ const Admin = () => {
       name: `Địa danh #${id}`,
     };
 
+    // Nếu thuộc 10 địa danh gốc của AI thì hiển thị hộp thoại giải thích thay vì cho xóa
     if (isAi) {
       setAiProtectedDest(targetDest);
       return;
@@ -467,6 +483,7 @@ const Admin = () => {
     setDestToDelete(targetDest);
   };
 
+  // Xác nhận xóa hẳn địa danh mở rộng khỏi cơ sở dữ liệu và cập nhật danh sách
   const handleConfirmDeleteDestination = async () => {
     if (!destToDelete) return;
     try {
@@ -485,6 +502,7 @@ const Admin = () => {
   };
 
   // ================= 2. XỬ LÝ ĐIỂM CHECK-IN CON =================
+  // Mở hộp thoại thêm mới điểm check-in con với địa danh mặc định (nếu có truyền vào)
   const handleOpenAddCheckIn = (defaultLocId) => {
     setEditingCheckIn(null);
     setCheckInForm({
@@ -506,12 +524,15 @@ const Admin = () => {
     setIsCheckInModalOpen(true);
   };
 
+  // Mở hộp thoại chỉnh sửa điểm check-in: nạp nhanh dữ liệu cơ bản rồi gọi API lấy chi tiết đầy đủ (bộ ảnh, hoạt động)
   const handleOpenEditCheckIn = async (spot) => {
     setEditingCheckIn(spot);
+    // Khởi tạo danh sách ảnh tạm thời từ dữ liệu đã có trên bảng (bỏ qua URL blob tạm thời)
     const initialMedia = Array.isArray(spot.mediaList) && spot.mediaList.length > 0
       ? spot.mediaList
       : (spot.image && !spot.image.startsWith('blob:') ? [{ url: spot.image, type: 'image', thuTu: 1 }] : []);
 
+    // Chuẩn hóa danh sách hoạt động về cùng định dạng đối tượng để biểu mẫu chỉnh sửa dễ thao tác
     const initialHoatDong = Array.isArray(spot.hoatDongList)
       ? spot.hoatDongList.map((h, idx) =>
           typeof h === 'string'
@@ -544,6 +565,7 @@ const Admin = () => {
     });
     setIsCheckInModalOpen(true);
 
+    // Gọi thêm API chi tiết để bổ sung đầy đủ thư viện ảnh (media) và hoạt động mới nhất từ máy chủ
     try {
       const fullDetail = await api.attractions.getById(spot.id);
       if (fullDetail) {
@@ -587,6 +609,7 @@ const Admin = () => {
     }
   };
 
+  // Lưu điểm check-in (tạo mới hoặc cập nhật): kiểm tra hợp lệ, tải từng ảnh mới lên máy chủ rồi gửi dữ liệu
   const handleSaveCheckIn = async (e) => {
     e.preventDefault();
     if (!checkInForm.name || !checkInForm.name.trim()) {
@@ -607,7 +630,7 @@ const Admin = () => {
     try {
       setIsSavingCheckIn(true);
 
-      // Xử lý toàn bộ danh sách hình ảnh trong mediaList
+      // Xử lý toàn bộ danh sách hình ảnh trong mediaList và tải lên máy chủ những tệp mới chọn từ máy tính
       const mediaItems = Array.isArray(checkInForm.mediaList) && checkInForm.mediaList.length > 0
         ? checkInForm.mediaList
         : (checkInForm.image && !checkInForm.image.startsWith('blob:') ? [{ url: checkInForm.image, type: 'image' }] : []);
@@ -616,7 +639,7 @@ const Admin = () => {
       for (let i = 0; i < mediaItems.length; i++) {
         const item = mediaItems[i];
         let mediaUrl = item.url;
-        // Nếu là file chọn tải lên từ máy tính
+        // Nếu mục ảnh chứa đối tượng file từ máy tính thì tải lên trước khi lưu đường dẫn
         if (item.file) {
           const uploadRes = await api.admin.uploadLocationImage(item.file);
           const uploadedUrl = uploadRes?.url || uploadRes?.data?.url;
@@ -624,6 +647,7 @@ const Admin = () => {
             mediaUrl = uploadedUrl;
           }
         }
+        // Chỉ lưu những đường dẫn hợp lệ, loại bỏ đường dẫn xem trước tạm thời dạng blob:
         if (mediaUrl && !mediaUrl.startsWith('blob:')) {
           resolvedMediaList.push({
             mediaUrl,
@@ -633,6 +657,7 @@ const Admin = () => {
         }
       }
 
+      // Trường hợp chưa có ảnh nào trong mediaList nhưng vẫn còn ảnh đại diện hợp lệ thì dùng làm ảnh đầu tiên
       if (resolvedMediaList.length === 0 && checkInForm.image && !checkInForm.image.startsWith('blob:')) {
         resolvedMediaList.push({
           mediaUrl: checkInForm.image,
@@ -644,6 +669,7 @@ const Admin = () => {
       const primaryImageUrl = resolvedMediaList[0]?.mediaUrl || (checkInForm.image && !checkInForm.image.startsWith('blob:') ? checkInForm.image : '/images/vinh_ha_long.jpg');
       const locObj = destinations.find((d) => String(d.id) === String(checkInForm.locationId));
 
+      // Chuẩn hóa danh sách hoạt động, đánh lại thứ tự và loại bỏ các dòng trống tên
       const resolvedHoatDongList = (checkInForm.hoatDongList || [])
         .map((h, idx) => ({
           maHoatDong: typeof h === 'object' ? (h.maHoatDong || h.mahoatdong) : undefined,
@@ -674,6 +700,7 @@ const Admin = () => {
         .map((c) => c.ten);
 
       if (editingCheckIn) {
+        // Cập nhật điểm tham quan hiện có và phản ánh ngay thay đổi lên giao diện
         const updateRes = await api.admin.updateAttraction(editingCheckIn.id, payload);
         const updatedDetail = updateRes?.data;
         const savedMedia = (updatedDetail?.media && updatedDetail.media.length > 0)
@@ -709,6 +736,7 @@ const Admin = () => {
           )
         );
       } else {
+        // Tạo điểm tham quan mới và chèn lên đầu danh sách hiển thị
         const res = await api.admin.createAttraction(payload);
         const createdDetail = res?.data;
         const createdId = createdDetail?.maDiemTQ || `TQ${String(checkInSpots.length + 1).padStart(4, '0')}`;
@@ -740,6 +768,7 @@ const Admin = () => {
         };
         setCheckInSpots((prev) => [newSpot, ...prev]);
       }
+      // Tải lại danh sách hoạt động chung phòng trường hợp quản trị viên vừa thêm hoạt động mới
       if (api.locations?.getActivities) {
         api.locations.getActivities().then((list) => {
           if (Array.isArray(list)) setAllActivities(list);
@@ -756,6 +785,7 @@ const Admin = () => {
     }
   };
 
+  // Mở hộp thoại xác nhận trước khi xóa điểm check-in
   const handleRequestDeleteCheckIn = (spotOrId) => {
     const spot =
       typeof spotOrId === 'object' && spotOrId !== null
@@ -766,6 +796,7 @@ const Admin = () => {
     }
   };
 
+  // Xác nhận xóa điểm check-in khỏi máy chủ và loại bỏ khỏi danh sách hiển thị
   const handleConfirmDeleteCheckIn = async () => {
     if (!spotToDelete) return;
     try {
@@ -784,6 +815,7 @@ const Admin = () => {
   };
 
   // ================= 3. XỬ LÝ KHÁCH SẠN & DỊCH VỤ =================
+  // Mở hộp thoại thêm mới khách sạn / resort kèm các giá trị và tiện nghi mặc định
   const handleOpenAddService = () => {
     setEditingService(null);
     setServiceForm({
@@ -809,12 +841,14 @@ const Admin = () => {
     setIsServiceModalOpen(true);
   };
 
+  // Mở hộp thoại chỉnh sửa khách sạn: nạp sẵn dữ liệu từ bảng rồi gọi API lấy chi tiết đầy đủ
   const handleOpenEditService = async (service) => {
     setEditingService(service);
     const initialMedia = (service.image && !service.image.startsWith('blob:'))
       ? [{ url: service.image, type: 'image', thuTu: 1 }]
       : [];
 
+    // Đối chiếu danh sách mã loại hình từ maLoaiHinhList hoặc suy từ tên thẻ tags
     const initialCategories = Array.isArray(service.maLoaiHinhList) && service.maLoaiHinhList.length > 0
       ? service.maLoaiHinhList
       : (Array.isArray(service.tags)
@@ -824,6 +858,7 @@ const Admin = () => {
             }).filter(Boolean)
           : ['LH0004']);
 
+    // Chuẩn hóa danh sách tiện nghi hiện có sang cấu trúc đối tượng đầy đủ để biểu mẫu hiển thị
     const initialAmenities = Array.isArray(service.tienNghiList) && service.tienNghiList.length > 0
       ? service.tienNghiList.map((tn, idx) => {
           if (typeof tn === 'object' && tn !== null) {
@@ -881,6 +916,7 @@ const Admin = () => {
     });
     setIsServiceModalOpen(true);
 
+    // Gọi thêm API chi tiết khách sạn để đồng bộ đầy đủ bộ sưu tập ảnh, loại hình và tiện nghi kèm ghi chú
     try {
       const detail = await api.hotels.getById(service.id);
       if (detail) {
@@ -935,6 +971,7 @@ const Admin = () => {
     }
   };
 
+  // Lưu thông tin khách sạn / resort (tạo mới hoặc cập nhật), bao gồm tải ảnh và chuẩn hóa tiện nghi
   const handleSaveService = async (e) => {
     e.preventDefault();
     if (!serviceForm.name || !serviceForm.name.trim()) {
@@ -955,6 +992,7 @@ const Admin = () => {
     try {
       setIsSavingService(true);
 
+      // Duyệt qua toàn bộ danh sách ảnh, tải lên máy chủ những tệp mới chọn từ máy tính
       const mediaItems = Array.isArray(serviceForm.mediaList) && serviceForm.mediaList.length > 0
         ? serviceForm.mediaList
         : (serviceForm.image && !serviceForm.image.startsWith('blob:') ? [{ url: serviceForm.image, type: 'image' }] : []);
@@ -970,6 +1008,7 @@ const Admin = () => {
             mediaUrl = uploadedUrl;
           }
         }
+        // Bỏ qua các URL tạm dạng blob: trước khi gửi lên máy chủ
         if (mediaUrl && !mediaUrl.startsWith('blob:')) {
           resolvedMediaList.push({
             mediaUrl,
@@ -990,10 +1029,12 @@ const Admin = () => {
       const primaryImageUrl = resolvedMediaList[0]?.mediaUrl || (serviceForm.image && !serviceForm.image.startsWith('blob:') ? serviceForm.image : '/images/vinh_ha_long.jpg');
       const locObj = destinations.find((d) => String(d.id) === String(serviceForm.locationId));
 
+      // Tách lấy giá trị số nguyên từ trường giá (xử lý cả trường hợp người dùng nhập chuỗi có dấu chấm/chữ)
       const numericPrice = typeof serviceForm.price === 'number'
         ? serviceForm.price
         : (parseInt(String(serviceForm.price).replace(/\D/g, ''), 10) || 1500000);
 
+      // Chuẩn hóa danh sách mã loại hình về đúng định dạng mã 'LH...'
       const cleanMaLoaiHinhList = (serviceForm.maLoaiHinhList || []).map((lh) => {
         const raw = typeof lh === 'object' && lh !== null ? (lh.maLoaiHinh || lh.id) : lh;
         if (typeof raw === 'string' && !raw.startsWith('LH')) {
@@ -1003,6 +1044,7 @@ const Admin = () => {
         return raw;
       }).filter(Boolean);
 
+      // Chuẩn hóa danh sách tiện nghi kèm mã (nếu đã có trong danh mục), tên, biểu tượng, ghi chú và thứ tự
       const cleanTienNghiList = (serviceForm.tienNghiList || []).map((tn, idx) => {
         const ten = typeof tn === 'object' && tn !== null ? (tn.ten || tn.name || '') : tn;
         const maTn = typeof tn === 'object' && tn !== null ? (tn.maTienNghi || tn.id || null) : (String(tn).startsWith('TN') ? tn : null);
@@ -1052,6 +1094,7 @@ const Admin = () => {
         .filter(Boolean);
 
       if (editingService) {
+        // Cập nhật khách sạn hiện có và đồng bộ lại bản ghi trong state danh sách
         const updateRes = await api.admin.updateHotel(editingService.id, payload);
         const updatedDetail = updateRes?.data;
         const savedMedia = (updatedDetail?.media && updatedDetail.media.length > 0)
@@ -1089,6 +1132,7 @@ const Admin = () => {
           )
         );
       } else {
+        // Tạo mới khách sạn và thêm lên đầu danh sách dịch vụ đang hiển thị
         const res = await api.admin.createHotel(payload);
         const createdDetail = res?.data;
         const createdId = createdDetail?.maKhachSan || `KS${String(services.length + 1).padStart(4, '0')}`;
@@ -1124,6 +1168,7 @@ const Admin = () => {
         };
         setServices((prev) => [newHot, ...prev]);
       }
+      // Làm mới danh mục tiện nghi phòng trường hợp vừa tạo thêm tiện nghi tùy chỉnh mới
       if (api.locations?.getAmenities) {
         api.locations.getAmenities().then((list) => {
           if (Array.isArray(list)) {
@@ -1144,6 +1189,7 @@ const Admin = () => {
     }
   };
 
+  // Mở hộp thoại xác nhận trước khi xóa khách sạn / dịch vụ
   const handleDeleteService = (id) => {
     const target = services.find(s => String(s.id) === String(id));
     if (target) {
@@ -1151,6 +1197,7 @@ const Admin = () => {
     }
   };
 
+  // Xác nhận xóa khách sạn trên máy chủ và gỡ khỏi danh sách
   const handleConfirmDeleteService = async () => {
     if (!serviceToDelete) return;
     try {
@@ -1168,7 +1215,8 @@ const Admin = () => {
     }
   };
 
-  // ================= 4. XỬ LÝ BÌNH LUẬN & ĐÁNH GIÁ (MỚI) =================
+  // ================= 4. XỬ LÝ BÌNH LUẬN & ĐÁNH GIÁ =================
+  // Chuyển đổi nhanh trạng thái kiểm duyệt của đánh giá giữa Đã duyệt (Approved) và Bị gắn cờ (Flagged)
   const handleToggleReviewStatus = async (reviewId) => {
     const rev = reviews.find(r => String(r.id) === String(reviewId));
     if (!rev) return;
@@ -1184,6 +1232,7 @@ const Admin = () => {
     }
   };
 
+  // Mở hộp thoại xác nhận trước khi xóa vĩnh viễn đánh giá của người dùng
   const handleDeleteReview = (reviewId) => {
     const rev = reviews.find(r => String(r.id) === String(reviewId));
     if (rev) {
@@ -1191,6 +1240,7 @@ const Admin = () => {
     }
   };
 
+  // Xác nhận xóa đánh giá khỏi cơ sở dữ liệu và cập nhật danh sách
   const handleConfirmDeleteReview = async () => {
     if (!reviewToDelete) return;
     try {
@@ -1209,6 +1259,7 @@ const Admin = () => {
   };
 
   // ================= 5. XỬ LÝ NGƯỜI DÙNG & KHÓA TÀI KHOẢN =================
+  // Kiểm tra quyền trước khi khóa/mở khóa tài khoản: chặn thao tác khóa đối với tài khoản quản trị viên (Admin)
   const handleToggleUserBan = (userIdOrUser) => {
     const targetUser = typeof userIdOrUser === 'object' && userIdOrUser !== null
       ? userIdOrUser
@@ -1223,6 +1274,7 @@ const Admin = () => {
     setUserToToggle(targetUser);
   };
 
+  // Xác nhận đổi trạng thái hoạt động của tài khoản thành viên giữa Active (hoạt động) và Banned (bị khóa)
   const handleConfirmToggleUserBan = async () => {
     if (!userToToggle) return;
     try {
@@ -1241,7 +1293,7 @@ const Admin = () => {
     }
   };
 
-  // Metrics helper
+  // Tính toán các chỉ số tổng hợp hiển thị trên thanh bên và dải thẻ thống kê phía trên
   const flaggedReviewsCount = stats?.flaggedReviewsCount !== undefined
     ? stats.flaggedReviewsCount
     : reviews.filter(r => r.status === 'Flagged').length;
@@ -1253,7 +1305,7 @@ const Admin = () => {
 
   return (
     <div className="h-screen w-full bg-slate-50 text-slate-800 flex font-sans overflow-hidden">
-      {/* 1. LEFT SIDEBAR (CỐ ĐỊNH TRONG VIEWPORT) */}
+      {/* 1. Thanh điều hướng bên trái (cố định theo chiều cao màn hình) */}
       <AdminSidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -1268,13 +1320,13 @@ const Admin = () => {
         flaggedReviewsCount={flaggedReviewsCount}
       />
 
-      {/* 2. MAIN BODY (CHỈ CUỘN TRONG KHUNG BÊN PHẢI) */}
+      {/* 2. Vùng nội dung chính bên phải (cuộn độc lập so với thanh điều hướng) */}
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
-        {/* Header bar */}
+        {/* Thanh tiêu đề trên cùng hiển thị tên mục đang quản lý */}
         <AdminHeader activeTab={activeTab} />
 
         <main className="p-6 sm:p-8 space-y-6 flex-1 bg-slate-50">
-          {/* Top Metric Cards */}
+          {/* Dải thẻ chỉ số thống kê tổng quan ở đầu trang */}
           <AdminMetrics
             stats={stats}
             destinationsCount={destinations.length}
@@ -1286,6 +1338,7 @@ const Admin = () => {
             bannedUsersCount={bannedUsersCount}
           />
 
+          {/* Hiển thị màn hình chờ trong khi đang đồng bộ dữ liệu ban đầu từ cơ sở dữ liệu */}
           {isDataLoading ? (
             <div className="flex flex-col items-center justify-center py-24 bg-white rounded-2xl border border-slate-200/90 shadow-xs">
               <Loader2 className="w-9 h-9 text-sky-600 animate-spin mb-3" />
@@ -1294,7 +1347,7 @@ const Admin = () => {
             </div>
           ) : (
             <>
-              {/* TAB 1: 10 Địa danh */}
+              {/* Tab 1: Quản lý danh sách địa danh (hỗ trợ tìm kiếm theo tên, tỉnh thành, danh hiệu, thể loại hoặc mã) */}
               {activeTab === 'destinations' && (
                 <DestinationsTab
                   destinations={destinations.filter(d => {
@@ -1317,7 +1370,7 @@ const Admin = () => {
                 />
               )}
 
-              {/* TAB 2: Điểm Check-in con */}
+              {/* Tab 2: Quản lý các điểm check-in / tham quan con trực thuộc địa danh */}
               {activeTab === 'checkins' && (
                 <CheckInSpotsTab
                   checkInSpots={checkInSpots.filter(c =>
@@ -1335,7 +1388,7 @@ const Admin = () => {
                 />
               )}
 
-              {/* TAB 3: Khách sạn */}
+              {/* Tab 3: Quản lý danh sách khách sạn và dịch vụ lưu trú */}
               {activeTab === 'services' && (
                 <ServicesTab
                   services={services}
@@ -1348,7 +1401,7 @@ const Admin = () => {
                 />
               )}
 
-              {/* TAB 4: Bình luận & Đánh giá (MỚI) */}
+              {/* Tab 4: Kiểm duyệt bình luận và đánh giá từ người dùng */}
               {activeTab === 'reviews' && (
                 <ReviewsTab
                   reviews={reviews}
@@ -1359,7 +1412,7 @@ const Admin = () => {
                 />
               )}
 
-              {/* TAB 5: Người dùng & Khóa tài khoản */}
+              {/* Tab 5: Quản lý danh sách tài khoản thành viên và thao tác khóa / mở khóa */}
               {activeTab === 'users' && (
                 <UsersTab
                   users={users.filter(u =>
@@ -1372,14 +1425,14 @@ const Admin = () => {
                 />
               )}
 
-              {/* TAB 6: Thống kê ResNet50 */}
+              {/* Tab 6: Biểu đồ và báo cáo thống kê mô hình nhận diện AI ResNet50 */}
               {activeTab === 'analytics' && <AnalyticsTab stats={stats} />}
             </>
           )}
         </main>
       </div>
 
-      {/* MODALS */}
+      {/* Các hộp thoại biểu mẫu thêm mới / chỉnh sửa dữ liệu */}
       <DestinationModal
         isOpen={isDestModalOpen}
         onClose={() => setIsDestModalOpen(false)}
@@ -1417,7 +1470,7 @@ const Admin = () => {
         isSaving={isSavingService}
       />
 
-      {/* POPUP XÁC NHẬN XÓA ĐIỂM CHECK-IN */}
+      {/* Hộp thoại xác nhận xóa điểm check-in */}
       {spotToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200">
@@ -1459,16 +1512,16 @@ const Admin = () => {
         </div>
       )}
 
-      {/* 1. MODAL BẢO VỆ 10 ĐỊA DANH GỐC AI RESNET50 */}
+      {/* 1. Hộp thoại bảo vệ 10 địa danh gốc gắn với mô hình AI ResNet50 */}
       {aiProtectedDest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200">
-            {/* Header Icon */}
+            {/* Biểu tượng cảnh báo bảo vệ */}
             <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200/70 flex items-center justify-center mx-auto mb-4 shadow-sm">
               <ShieldAlert className="w-7 h-7 text-amber-600" />
             </div>
 
-            {/* Title & Badge */}
+            {/* Nhãn trạng thái và tiêu đề hộp thoại */}
             <div className="text-center mb-4">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-bold border border-sky-200/60 mb-2">
                 <Sparkles className="w-3.5 h-3.5 text-sky-600" />
@@ -1479,7 +1532,7 @@ const Admin = () => {
               </h3>
             </div>
 
-            {/* Target Destination Card */}
+            {/* Thẻ tóm tắt thông tin địa danh đang được bảo vệ */}
             <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 mb-4 flex items-center gap-3.5">
               {aiProtectedDest.image && (
                 <img
@@ -1507,7 +1560,7 @@ const Admin = () => {
               </div>
             </div>
 
-            {/* Polite message body */}
+            {/* Nội dung giải thích lý do không cho phép xóa */}
             <div className="space-y-2 text-sm text-slate-600 leading-relaxed mb-6 bg-amber-50/50 p-4 rounded-2xl border border-amber-100/80">
               <p>
                 Địa danh <span className="font-semibold text-slate-900">"{aiProtectedDest.name}"</span> thuộc danh mục <span className="font-semibold text-slate-900">10 điểm đến gốc cốt lõi</span> gắn liền trực tiếp với bộ trọng số mô hình thị giác máy tính AI ResNet50.
@@ -1517,7 +1570,7 @@ const Admin = () => {
               </p>
             </div>
 
-            {/* Action buttons */}
+            {/* Nhóm nút thao tác: đóng hoặc chuyển sang chế độ chỉnh sửa */}
             <div className="flex flex-col-reverse sm:flex-row gap-3 justify-end">
               <button
                 type="button"
@@ -1543,7 +1596,7 @@ const Admin = () => {
         </div>
       )}
 
-      {/* 2. MODAL XÁC NHẬN XÓA ĐỊA DANH MỞ RỘNG */}
+      {/* 2. Hộp thoại xác nhận xóa địa danh mở rộng */}
       {destToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200">
@@ -1585,7 +1638,7 @@ const Admin = () => {
         </div>
       )}
 
-      {/* 3. MODAL XÁC NHẬN XÓA KHÁCH SẠN */}
+      {/* 3. Hộp thoại xác nhận xóa khách sạn / dịch vụ */}
       {serviceToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200">
@@ -1627,7 +1680,7 @@ const Admin = () => {
         </div>
       )}
 
-      {/* 4. MODAL XÁC NHẬN XÓA ĐÁNH GIÁ, BÌNH LUẬN */}
+      {/* 4. Hộp thoại xác nhận xóa vĩnh viễn đánh giá, bình luận */}
       {reviewToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200">
@@ -1674,7 +1727,7 @@ const Admin = () => {
         </div>
       )}
 
-      {/* 5. MODAL XÁC NHẬN KHÓA / MỞ KHÓA TÀI KHOẢN */}
+      {/* 5. Hộp thoại xác nhận khóa hoặc mở khóa tài khoản thành viên */}
       {userToToggle && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200">
@@ -1732,7 +1785,7 @@ const Admin = () => {
         </div>
       )}
 
-      {/* 6. MODAL BẢO VỆ TÀI KHOẢN ADMIN */}
+      {/* 6. Hộp thoại cảnh báo bảo vệ tài khoản quản trị viên (Admin) */}
       {adminProtectedNotice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200">
@@ -1758,7 +1811,7 @@ const Admin = () => {
         </div>
       )}
 
-      {/* 7. MODAL THÔNG BÁO HỆ THỐNG / CẢNH BÁO */}
+      {/* 7. Hộp thoại thông báo lỗi hoặc cảnh báo chung của hệ thống */}
       {generalNotice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200">

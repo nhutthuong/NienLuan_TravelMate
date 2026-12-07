@@ -1,3 +1,4 @@
+// Trang chi tiết dịch vụ (khách sạn hoặc điểm tham quan/check-in): hiển thị bộ ảnh, thông tin, gợi ý lân cận và đánh giá
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Building } from 'lucide-react';
@@ -6,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useHotelCompare } from '../context/HotelCompareContext';
 import Footer from '../components/Footer';
 
-// Modular child components
+// Các component con chia nhỏ theo từng khu vực của trang chi tiết dịch vụ
 import ServiceHeader from '../components/service/ServiceHeader';
 import ServiceGallery from '../components/service/ServiceGallery';
 import ServiceInfo from '../components/service/ServiceInfo';
@@ -16,22 +17,25 @@ import ServiceSidebar from '../components/service/ServiceSidebar';
 import ServiceContactModal from '../components/service/ServiceContactModal';
 
 const ServiceDetail = () => {
+  // Lấy loại dịch vụ (hotel/attraction/spot) và mã định danh từ tham số URL
   const { type, id } = useParams();
   const locationState = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
   const { isCompared, toggleCompare } = useHotelCompare();
 
+  // Xác định loại dịch vụ đang xem để gọi đúng API và hiển thị giao diện tương ứng
   const isHotel = type === 'hotel';
   const isAttraction = type === 'attraction' || type === 'spot';
 
+  // Trạng thái dữ liệu chi tiết dịch vụ, tải trang, lỗi và trạng thái yêu thích
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isFavorited, setIsFavorited] = useState(false);
   const [wishlistLoading, setWishlistLoading] = useState(false);
 
-  // Review Form
+  // Trạng thái biểu mẫu gửi và phản hồi đánh giá của người dùng
   const [reviewRating, setReviewRating] = useState(5);
   const [hoverRating, setHoverRating] = useState(0);
   const [reviewComment, setReviewComment] = useState('');
@@ -39,9 +43,10 @@ const ServiceDetail = () => {
   const [reviewSuccessMsg, setReviewSuccessMsg] = useState('');
   const [reviewErrorMsg, setReviewErrorMsg] = useState('');
 
-  // Consultation Modal
+  // Trạng thái đóng/mở hộp thoại liên hệ tư vấn
   const [showContactModal, setShowContactModal] = useState(false);
 
+  // Gọi API lấy thông tin chi tiết khách sạn hoặc điểm tham quan theo id hiện tại
   const fetchServiceDetail = useCallback(async () => {
     try {
       setLoading(true);
@@ -64,11 +69,13 @@ const ServiceDetail = () => {
     }
   }, [id, isHotel]);
 
+  // Cuộn lên đầu trang và tải lại dữ liệu mỗi khi chuyển sang dịch vụ khác
   useEffect(() => {
     window.scrollTo(0, 0);
     fetchServiceDetail();
   }, [fetchServiceDetail]);
 
+  // Thêm hoặc bỏ dịch vụ khỏi danh sách yêu thích (yêu cầu đăng nhập)
   const handleToggleWishlist = async () => {
     if (!isAuthenticated) {
       navigate('/login', { state: { from: locationState.pathname } });
@@ -78,6 +85,7 @@ const ServiceDetail = () => {
 
     try {
       setWishlistLoading(true);
+      // Gửi mã khóa chính tương ứng với khách sạn hoặc điểm tham quan
       const payload = isHotel
         ? { maKhachSan: data.maKhachSan }
         : { maDiemTQ: data.maDiemTQ };
@@ -90,6 +98,7 @@ const ServiceDetail = () => {
     }
   };
 
+  // Mở liên kết đặt phòng đối tác hoặc chuyển sang tìm kiếm Google nếu chưa có đường dẫn hợp lệ
   const handleAffiliateBooking = () => {
     if (data?.bookingUrl && data.bookingUrl !== '#' && data.bookingUrl.startsWith('http')) {
       window.open(data.bookingUrl, '_blank', 'noopener,noreferrer');
@@ -101,6 +110,7 @@ const ServiceDetail = () => {
     }
   };
 
+  // Mở chỉ đường Google Maps: ưu tiên tìm theo tên kèm tỉnh/địa điểm, dự phòng bằng tọa độ vĩ độ/kinh độ
   const handleDirections = () => {
     const name = (data?.ten || '').trim();
     const region = (data?.tinhThanh || data?.tenDiaDiem || '').trim();
@@ -117,6 +127,7 @@ const ServiceDetail = () => {
       return;
     }
 
+    // Kiểm tra và chuyển đổi tọa độ hợp lệ nếu không có tên dịch vụ
     const lat = (data?.viDo !== undefined && data?.viDo !== null && !isNaN(Number(data.viDo)))
       ? parseFloat(data.viDo)
       : null;
@@ -133,6 +144,7 @@ const ServiceDetail = () => {
     }
   };
 
+  // Xử lý gửi đánh giá mới cho khách sạn hoặc điểm tham quan
   const handleReviewSubmit = async (e) => {
     e.preventDefault();
     if (!isAuthenticated) {
@@ -166,6 +178,7 @@ const ServiceDetail = () => {
       setReviewComment('');
       setReviewRating(5);
 
+      // Tải lại chi tiết dịch vụ để cập nhật danh sách bình luận và điểm trung bình mới
       await fetchServiceDetail();
     } catch (err) {
       setReviewErrorMsg(err.message || 'Không thể gửi đánh giá. Vui lòng thử lại sau.');
@@ -174,6 +187,7 @@ const ServiceDetail = () => {
     }
   };
 
+  // Xử lý cập nhật đánh giá đã gửi của người dùng hiện tại
   const handleReviewUpdate = async (danhGia, binhLuan, reviewId = null) => {
     if (!isAuthenticated) {
       navigate('/login', { state: { from: locationState.pathname } });
@@ -213,6 +227,7 @@ const ServiceDetail = () => {
     }
   };
 
+  // Xử lý xóa đánh giá và đồng bộ lại dữ liệu dịch vụ
   const handleReviewDelete = async (reviewId = null) => {
     if (!isAuthenticated) {
       navigate('/login', { state: { from: locationState.pathname } });
@@ -243,11 +258,13 @@ const ServiceDetail = () => {
     }
   };
 
+  // Định dạng giá tiền theo chuẩn tiền tệ Việt Nam đồng
   const formatCurrency = (val) => {
     if (!val || isNaN(val)) return 'Liên hệ';
     return new Intl.NumberFormat('vi-VN').format(val) + '₫';
   };
 
+  // Định dạng chuỗi ngày tháng sang dạng dd/mm/yyyy theo chuẩn Việt Nam
   const formatDate = (dateStr) => {
     if (!dateStr) return '';
     try {
@@ -262,6 +279,7 @@ const ServiceDetail = () => {
     }
   };
 
+  // Tổng hợp danh sách ảnh hiển thị cho thư viện ảnh (ưu tiên ảnh đại diện và bổ sung đủ 5 ảnh mặc định)
   const getImagesList = () => {
     const list = [];
     if (data?.media && Array.isArray(data.media) && data.media.length > 0) {
@@ -269,6 +287,7 @@ const ServiceDetail = () => {
         if (m.url) list.push(m.url);
       });
     }
+    // Đặt ảnh đại diện lên đầu danh sách nếu chưa tồn tại trong media
     if (data?.anhDaiDien && !list.includes(data.anhDaiDien)) {
       list.unshift(data.anhDaiDien);
     }
@@ -282,6 +301,7 @@ const ServiceDetail = () => {
       '/images/trang_an.jpg',
       '/images/phu_quoc.jpg',
     ];
+    // Lấp đầy tối thiểu 5 ảnh để bố cục lưới gallery không bị khuyết
     let idx = 0;
     while (list.length < 5) {
       list.push(defaults[idx % defaults.length]);
@@ -290,6 +310,7 @@ const ServiceDetail = () => {
     return list;
   };
 
+  // Giao diện trạng thái đang tải dữ liệu dịch vụ
   if (loading) {
     return (
       <div className="flex-1 flex flex-col bg-slate-50 justify-between font-sans">
@@ -304,6 +325,7 @@ const ServiceDetail = () => {
     );
   }
 
+  // Giao diện thông báo lỗi khi không tìm thấy dịch vụ hoặc gọi API thất bại
   if (error || !data) {
     return (
       <div className="flex-1 flex flex-col bg-slate-50 justify-between font-sans">
@@ -337,6 +359,7 @@ const ServiceDetail = () => {
     );
   }
 
+  // Chuẩn bị dữ liệu ảnh, danh sách đánh giá và điểm trung bình làm tròn 1 chữ số thập phân
   const images = getImagesList();
   const reviewsList = data.danhGia || [];
   const averageRating = parseFloat(data.diemDanhGia || (isHotel ? data.soSao : 5.0)).toFixed(1);
@@ -345,7 +368,7 @@ const ServiceDetail = () => {
     <div className="flex-1 flex flex-col bg-slate-50 justify-between font-sans">
       <main className="bg-slate-50 pt-28 pb-20 flex-1">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Header */}
+          {/* Phần đầu trang: tên dịch vụ, điểm đánh giá, nút yêu thích, chỉ đường và so sánh khách sạn */}
           <ServiceHeader
             data={data}
             isHotel={isHotel}
@@ -359,22 +382,24 @@ const ServiceDetail = () => {
             onToggleCompare={isHotel ? () => toggleCompare(data) : undefined}
           />
 
-          {/* Gallery */}
+          {/* Thư viện hình ảnh của dịch vụ */}
           <ServiceGallery
             images={images}
             serviceName={data.ten}
           />
 
-          {/* Main Layout */}
+          {/* Bố cục chính 2 cột: nội dung chi tiết bên trái và khung thao tác bên phải */}
           <div className="flex flex-col lg:flex-row gap-8">
-            {/* Left Content Column */}
+            {/* Cột nội dung chính bên trái */}
             <div className="flex-1 space-y-10">
+              {/* Khối thông tin mô tả, tiện nghi và đặc điểm dịch vụ */}
               <ServiceInfo
                 data={data}
                 isHotel={isHotel}
                 isAttraction={isAttraction}
               />
 
+              {/* Khối gợi ý các dịch vụ và điểm tham quan lân cận */}
               <ServiceNearby
                 serviceId={isHotel ? data.maKhachSan : data.maDiemTQ}
                 isHotel={isHotel}
@@ -386,6 +411,7 @@ const ServiceDetail = () => {
                 formatCurrency={formatCurrency}
               />
 
+              {/* Khối xem, gửi, chỉnh sửa và xóa đánh giá của người dùng */}
               <ServiceReviews
                 reviewsList={reviewsList}
                 averageRating={averageRating}
@@ -410,7 +436,7 @@ const ServiceDetail = () => {
               />
             </div>
 
-            {/* Right Sidebar */}
+            {/* Thanh bên phải: giá tham khảo, nút đặt phòng đối tác, chỉ đường và mở tư vấn */}
             <ServiceSidebar
               data={data}
               isHotel={isHotel}
@@ -425,7 +451,7 @@ const ServiceDetail = () => {
         </div>
       </main>
 
-      {/* Consultation Modal */}
+      {/* Hộp thoại liên hệ tư vấn dịch vụ */}
       {showContactModal && (
         <ServiceContactModal
           serviceName={data.ten}
@@ -433,6 +459,7 @@ const ServiceDetail = () => {
         />
       )}
 
+      {/* Chân trang */}
       <Footer />
     </div>
   );

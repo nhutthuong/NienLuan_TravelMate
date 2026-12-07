@@ -14,11 +14,13 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 
+// Định dạng giá phòng rút gọn kèm hậu tố "đ", trả về "Liên hệ" nếu chưa có giá hợp lệ
 const formatPriceShort = (price) => {
   if (!price || Number(price) <= 0) return 'Liên hệ';
   return `${new Intl.NumberFormat('vi-VN').format(price)}đ`;
 };
 
+// Hộp thoại cho phép tìm kiếm và chọn nhanh thêm khách sạn vào danh sách so sánh
 const HotelComparePickerModal = ({
   isOpen = false,
   compareList = [],
@@ -28,10 +30,12 @@ const HotelComparePickerModal = ({
   onOpenCompare,
   onClose,
 }) => {
+  // Danh sách toàn bộ khách sạn tải từ API, trạng thái tải và từ khóa tìm kiếm trong hộp thoại
   const [hotels, setHotels] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
 
+  // Khóa cuộn trang nền và cho phép nhấn phím Escape để đóng hộp thoại
   useEffect(() => {
     if (!isOpen) return undefined;
     const prevOverflow = document.body.style.overflow;
@@ -48,6 +52,7 @@ const HotelComparePickerModal = ({
     };
   }, [isOpen, onClose]);
 
+  // Chỉ tải danh sách khách sạn một lần khi hộp thoại được mở lần đầu
   useEffect(() => {
     if (!isOpen || hotels.length > 0) return undefined;
     let active = true;
@@ -71,7 +76,7 @@ const HotelComparePickerModal = ({
     };
   }, [isOpen, hotels.length]);
 
-  // Prioritize hotels in the same destination/province as already selected hotels
+  // Tập hợp các địa danh / tỉnh thành của những khách sạn đã chọn để ưu tiên gợi ý cùng khu vực
   const preferredDestinations = useMemo(() => {
     const set = new Set();
     compareList.forEach((h) => {
@@ -81,6 +86,7 @@ const HotelComparePickerModal = ({
     return set;
   }, [compareList]);
 
+  // Lọc khách sạn theo từ khóa và sắp xếp theo thứ tự ưu tiên: đã chọn -> cùng điểm đến -> điểm đánh giá cao
   const filteredHotels = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = hotels.filter((h) => {
@@ -95,10 +101,12 @@ const HotelComparePickerModal = ({
     return [...list].sort((a, b) => {
       const aId = a.maKhachSan || a.makhachsan;
       const bId = b.maKhachSan || b.makhachsan;
+      // 1. Đưa các khách sạn đã được chọn lên đầu danh sách
       const aSelected = isCompared(aId) ? 1 : 0;
       const bSelected = isCompared(bId) ? 1 : 0;
       if (aSelected !== bSelected) return bSelected - aSelected;
 
+      // 2. Tiếp theo ưu tiên các khách sạn cùng địa danh hoặc tỉnh thành
       const aSameDest =
         preferredDestinations.has((a.tenDiaDiem || '').trim().toLowerCase()) ||
         preferredDestinations.has((a.tinhThanh || '').trim().toLowerCase())
@@ -111,12 +119,14 @@ const HotelComparePickerModal = ({
           : 0;
       if (aSameDest !== bSameDest) return bSameDest - aSameDest;
 
+      // 3. Cuối cùng sắp xếp theo điểm đánh giá giảm dần
       return (Number(b.diemDanhGia) || 0) - (Number(a.diemDanhGia) || 0);
     });
   }, [hotels, search, isCompared, preferredDestinations]);
 
   if (!isOpen) return null;
 
+  // Kiểm tra đã đủ số lượng tối đa hay chưa và đã đủ tối thiểu 2 khách sạn để so sánh chưa
   const isFull = compareList.length >= maxCompare;
   const canCompare = compareList.length >= 2;
 
@@ -132,7 +142,7 @@ const HotelComparePickerModal = ({
         className="bg-white rounded-3xl w-full max-w-2xl max-h-[86vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
+        {/* Phần đầu hộp thoại hiển thị tiêu đề, số lượng đã chọn và nút đóng */}
         <div className="px-5 sm:px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
@@ -157,7 +167,7 @@ const HotelComparePickerModal = ({
           </button>
         </div>
 
-        {/* Search input */}
+        {/* Ô nhập từ khóa tìm kiếm nhanh khách sạn trong hộp thoại */}
         <div className="px-5 sm:px-6 py-3 border-b border-slate-100 bg-white shrink-0">
           <div className="relative">
             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -171,7 +181,7 @@ const HotelComparePickerModal = ({
           </div>
         </div>
 
-        {/* Hotel list */}
+        {/* Danh sách khách sạn có thể cuộn để chọn hoặc bỏ chọn so sánh */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-2.5">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-12 text-slate-500">
@@ -188,6 +198,7 @@ const HotelComparePickerModal = ({
             filteredHotels.map((hotel) => {
               const id = hotel.maKhachSan || hotel.makhachsan;
               const selected = isCompared(id);
+              // Vô hiệu hóa các mục chưa chọn khi danh sách so sánh đã đủ số lượng tối đa
               const disabled = !selected && isFull;
               const isSameDestination =
                 preferredDestinations.size > 0 &&
@@ -206,6 +217,7 @@ const HotelComparePickerModal = ({
                       : 'bg-white border-slate-200 hover:border-sky-300 hover:bg-slate-50/70 cursor-pointer'
                   }`}
                 >
+                  {/* Ảnh đại diện thu nhỏ của khách sạn */}
                   <img
                     src={hotel.anhDaiDien || '/images/vinh_ha_long.jpg'}
                     alt={hotel.ten}
@@ -216,6 +228,7 @@ const HotelComparePickerModal = ({
                     className="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-100"
                   />
 
+                  {/* Thông tin tóm tắt: tên, nhãn cùng điểm đến, vị trí, điểm đánh giá và giá */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="text-sm font-bold text-slate-900 truncate">
@@ -250,6 +263,7 @@ const HotelComparePickerModal = ({
                     </div>
                   </div>
 
+                  {/* Nút chọn hoặc bỏ chọn khách sạn */}
                   <button
                     type="button"
                     disabled={disabled}
@@ -283,7 +297,7 @@ const HotelComparePickerModal = ({
           )}
         </div>
 
-        {/* Footer */}
+        {/* Chân hộp thoại hiển thị tổng số đã chọn cùng nút Đóng và So sánh ngay */}
         <div className="px-5 sm:px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3 shrink-0">
           <span className="text-xs sm:text-sm font-semibold text-slate-600">
             Đã chọn <strong className="text-sky-700">{compareList.length}/{maxCompare}</strong> khách sạn
@@ -317,6 +331,7 @@ const HotelComparePickerModal = ({
     </div>
   );
 
+  // Render hộp thoại ra document.body bằng Portal để hiển thị đè lên toàn bộ giao diện
   return createPortal(content, document.body);
 };
 

@@ -2,11 +2,14 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Star, Heart, ExternalLink, Sparkles, Trash2, Scale, Check } from 'lucide-react';
 
+// Định dạng giá phòng sang tiền tệ Việt Nam (VND), trả về "Liên hệ" nếu chưa có giá
 const formatCurrency = (amount) => {
   if (!amount) return 'Liên hệ';
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
 };
 
+// Component thẻ hiển thị thông tin tóm tắt của một khách sạn hoặc khu nghỉ dưỡng
+// Hỗ trợ chế độ thu gọn (isCompact), yêu thích/xóa, so sánh và liên kết đặt phòng
 const HotelCard = ({
   hotel,
   matchedList = [],
@@ -20,12 +23,14 @@ const HotelCard = ({
 }) => {
   const navigate = useNavigate();
 
+  // Chuẩn hóa các trường dữ liệu khách sạn (hỗ trợ cả camelCase và snake_case từ API)
   const hotelId = hotel.maKhachSan || hotel.makhachsan;
   const hotelImg = hotel.anhDaiDien || hotel.anh_dai_dien || defaultImage;
   const hotelName = hotel.ten || hotel.name;
   const destinationName =
     hotel.tenDiaDiem || hotel.ten_dia_diem || hotel.tinhThanh || hotel.tinhthanh;
   const address = hotel.diaChi || hotel.diachi;
+  // Giới hạn số sao hiển thị trong khoảng từ 1 đến 5 sao
   const stars = Math.min(5, Math.max(1, Math.round(parseFloat(hotel.soSao || hotel.sosao || 5))));
   const rating = parseFloat(hotel.diemDanhGia || hotel.diem_danh_gia || hotel.soSao || 4.8).toFixed(1);
   const reviewCount = hotel.soDanhGia || hotel.so_danh_gia || 100;
@@ -34,6 +39,7 @@ const HotelCard = ({
   const isFav = Boolean(hotel.isFavorited || hotel.is_favorited);
   const amenities = Array.isArray(hotel.tienNghi) ? hotel.tienNghi : [];
 
+  // Chuyển hướng sang trang chi tiết khách sạn khi nhấn vào thẻ hoặc nút "Chi tiết"
   const handleCardClick = () => {
     if (onNavigate) {
       onNavigate(hotelId);
@@ -51,8 +57,9 @@ const HotelCard = ({
           : 'border-slate-200 hover:border-teal-600/40'
       } ${isCompact ? 'h-full' : ''}`}
     >
-      {/* Image & Overlay Badges */}
+      {/* Khối ảnh đại diện và các huy hiệu / nút thao tác phủ trên ảnh */}
       <div className={`relative overflow-hidden bg-slate-100 ${isCompact ? 'h-48' : 'h-60'}`}>
+        {/* Ảnh khách sạn, tự động dùng ảnh mặc định nếu đường dẫn lỗi */}
         <img
           src={hotelImg}
           alt={hotelName}
@@ -63,7 +70,7 @@ const HotelCard = ({
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
 
-        {/* Destination Badge */}
+        {/* Huy hiệu tên địa danh / khu vực ở góc trên bên trái */}
         {destinationName && (
           <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-sm text-teal-900 text-xs sm:text-sm font-bold px-3 py-1 rounded-lg shadow-sm flex items-center gap-1.5 z-10">
             <MapPin size={13} className="text-teal-700" />
@@ -71,7 +78,7 @@ const HotelCard = ({
           </div>
         )}
 
-        {/* Personalized Match Badge */}
+        {/* Huy hiệu sở thích cá nhân trùng khớp (tự động đẩy xuống dưới nếu có huy hiệu địa danh) */}
         {matchedList && matchedList.length > 0 && (
           <div className={`absolute left-3 z-10 max-w-[85%] ${destinationName ? 'top-12' : 'top-3'}`}>
             <div className="bg-slate-900/90 backdrop-blur-md text-amber-300 text-xs font-semibold px-3 py-1.5 rounded-xl shadow-md border border-amber-300/40 flex items-center gap-1.5">
@@ -81,7 +88,7 @@ const HotelCard = ({
           </div>
         )}
 
-        {/* Action Button: onRemove (Trash) or onToggleWishlist (Heart) */}
+        {/* Nút thao tác góc trên phải: Xóa khỏi danh sách yêu thích hoặc Lưu/bỏ lưu yêu thích */}
         {onRemove ? (
           <button
             type="button"
@@ -112,7 +119,7 @@ const HotelCard = ({
           </button>
         ) : null}
 
-        {/* Compare Toggle Button */}
+        {/* Nút thêm hoặc bỏ khách sạn khỏi danh sách so sánh */}
         {onToggleCompare && (
           <button
             type="button"
@@ -133,10 +140,10 @@ const HotelCard = ({
         )}
       </div>
 
-      {/* Content Section */}
+      {/* Phần nội dung chi tiết tóm tắt của khách sạn */}
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
         <div>
-          {/* Stars & Rating */}
+          {/* Hàng hiển thị tiêu chuẩn sao và điểm đánh giá trung bình */}
           <div className="flex items-center justify-between mb-2">
             <div className="flex text-amber-400">
               {[1, 2, 3, 4, 5].map((s) => (
@@ -153,12 +160,12 @@ const HotelCard = ({
             </span>
           </div>
 
-          {/* Hotel Name */}
+          {/* Tên khách sạn */}
           <h3 className="text-lg sm:text-xl font-bold text-slate-900 group-hover:text-teal-700 transition-colors line-clamp-1 mb-1.5">
             {hotelName}
           </h3>
 
-          {/* Address */}
+          {/* Địa chỉ khách sạn */}
           {address && (
             <div className="flex items-center gap-1.5 text-slate-500 text-xs sm:text-sm mb-3">
               <MapPin size={14} className="text-slate-400 shrink-0" />
@@ -166,7 +173,7 @@ const HotelCard = ({
             </div>
           )}
 
-          {/* Amenities Chips */}
+          {/* Danh sách tối đa 3 tiện nghi nổi bật kèm nhãn "+N" nếu còn thêm */}
           {amenities.length > 0 && (
             <div className="flex flex-wrap gap-1.5 mb-3.5">
               {amenities.slice(0, 3).map((item, i) => (
@@ -185,7 +192,7 @@ const HotelCard = ({
             </div>
           )}
 
-          {/* Short Description */}
+          {/* Mô tả ngắn (ẩn khi dùng chế độ hiển thị thu gọn isCompact) */}
           {hotel.moTa && !isCompact && (
             <p className="text-slate-600 text-xs sm:text-sm line-clamp-2 mb-4 leading-relaxed">
               {hotel.moTa}
@@ -193,7 +200,7 @@ const HotelCard = ({
           )}
         </div>
 
-        {/* Bottom Price & Action Buttons */}
+        {/* Chân thẻ: hiển thị giá tham khảo, liên kết đặt phòng ngoài và nút xem chi tiết */}
         <div className="border-t border-slate-100 pt-3.5 mt-auto flex items-center justify-between">
           <div>
             <span className="text-[11px] text-slate-400 uppercase tracking-wider block font-semibold">
@@ -208,6 +215,7 @@ const HotelCard = ({
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Liên kết mở trang đặt phòng bên ngoài trong tab mới nếu có */}
             {hotel.bookingUrl && (
               <a
                 href={hotel.bookingUrl}
@@ -220,6 +228,7 @@ const HotelCard = ({
                 <ExternalLink size={16} />
               </a>
             )}
+            {/* Nút xem trang chi tiết khách sạn */}
             <button
               type="button"
               onClick={(e) => {
@@ -238,4 +247,5 @@ const HotelCard = ({
   );
 };
 
+// Dùng React.memo để tránh render lại thẻ khách sạn khi dữ liệu và trạng thái không đổi
 export default React.memo(HotelCard);

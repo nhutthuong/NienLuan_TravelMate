@@ -2,9 +2,11 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Search, ChevronRight } from "lucide-react";
 
+// Component hiển thị khu vực giới thiệu danh sách 10 địa danh tiêu biểu trên trang chủ
 const DestinationsSection = ({ destinations }) => {
   return (
     <section className="py-20 px-6 max-w-7xl mx-auto">
+      {/* Phần tiêu đề khu vực và liên kết xem toàn bộ danh sách địa danh */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-4">
         <div>
           <div className="text-primary font-semibold text-sm mb-2 flex items-center gap-1">
@@ -27,6 +29,7 @@ const DestinationsSection = ({ destinations }) => {
         </Link>
       </div>
 
+      {/* Lưới thẻ địa danh tự động điều chỉnh số cột theo kích thước màn hình */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
         {destinations.map((dest, index) => (
           <Link
@@ -34,17 +37,20 @@ const DestinationsSection = ({ destinations }) => {
             className="bg-white rounded-xl shadow-sm border border-slate-200 hover:-translate-y-1 hover:shadow-lg hover:border-primary transition-all cursor-pointer flex flex-col overflow-hidden group"
             key={dest.id || dest.maDiaDiem || index}
           >
+            {/* Khung ảnh đại diện địa danh, tự động dùng ảnh dự phòng nếu tải ảnh bị lỗi */}
             <div className="h-40 w-full overflow-hidden bg-slate-100">
               <img
                 src={dest.image || dest.anhUrl || '/images/vinh_ha_long.jpg'}
                 alt={dest.name || dest.ten || 'Địa danh'}
                 onError={(e) => {
+                  // Gỡ sự kiện onError để tránh vòng lặp vô hạn nếu ảnh dự phòng cũng lỗi
                   e.currentTarget.onerror = null;
                   e.currentTarget.src = '/images/vinh_ha_long.jpg';
                 }}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
             </div>
+            {/* Thông tin tên địa danh, tỉnh thành và danh hiệu nổi bật */}
             <div className="p-4 flex-1 flex flex-col">
               <h3 className="text-lg font-bold text-slate-900 mb-1 group-hover:text-primary transition-colors">
                 {dest.name || dest.ten}

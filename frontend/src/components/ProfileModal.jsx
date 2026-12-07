@@ -1,3 +1,5 @@
+// Modal quản lý hồ sơ cá nhân và bảo mật tài khoản của người dùng:
+// hỗ trợ đổi ảnh đại diện, cập nhật họ tên, ngày sinh và thay đổi mật khẩu
 import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
@@ -19,6 +21,8 @@ import {
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
+// Chuẩn hóa đường dẫn hình ảnh: giữ nguyên URL đầy đủ (http/https/data)
+// và ghép thêm địa chỉ gốc backend đối với đường dẫn tương đối
 const resolveImageUrl = (url) => {
   if (!url) return '';
   if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
@@ -30,16 +34,19 @@ const resolveImageUrl = (url) => {
 };
 
 const ProfileModal = ({ isOpen, onClose }) => {
+  // Lấy thông tin người dùng hiện tại và hàm cập nhật hồ sơ từ AuthContext
   const { user, updateProfile } = useAuth();
+  // Tham chiếu ô input chọn tệp ảnh ẩn và bộ đếm thời gian ẩn thông báo toast
   const fileInputRef = useRef(null);
   const timerRef = useRef(null);
 
+  // Tab đang hiển thị trong modal: 'profile' (thông tin cá nhân) hoặc 'security' (bảo mật)
   const [activeTab, setActiveTab] = useState('profile');
 
-  // Floating notification toast
+  // Trạng thái thông báo nổi (toast) hiển thị ở phía trên modal
   const [toast, setToast] = useState(null);
 
-  // Profile form state
+  // Các state phục vụ biểu mẫu chỉnh sửa thông tin cá nhân và ảnh đại diện
   const [hoTen, setHoTen] = useState('');
   const [ngaySinh, setNgaySinh] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
@@ -49,7 +56,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
   const [isProfileSaved, setIsProfileSaved] = useState(false);
   const [profileErrors, setProfileErrors] = useState({});
 
-  // Security / Password form state
+  // Các state phục vụ biểu mẫu đổi mật khẩu và hiển thị lỗi
   const [matKhauHienTai, setMatKhauHienTai] = useState('');
   const [matKhauMoi, setMatKhauMoi] = useState('');
   const [xacNhanMatKhau, setXacNhanMatKhau] = useState('');
@@ -61,8 +68,10 @@ const ProfileModal = ({ isOpen, onClose }) => {
   const [passwordErrors, setPasswordErrors] = useState({});
   const [passwordApiError, setPasswordApiError] = useState('');
 
+  // Xác định tài khoản có đăng nhập thông qua Google OAuth hay không
   const isGoogleAccount = user?.phuongThucXacThuc === 'google';
 
+  // Hiển thị thông báo nổi và tự động ẩn sau khoảng thời gian duration (mặc định 3 giây)
   const showToast = (text, type = 'success', duration = 3000) => {
     setToast({ text, type });
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -71,12 +80,14 @@ const ProfileModal = ({ isOpen, onClose }) => {
     }, duration);
   };
 
+  // Dọn dẹp bộ đếm thời gian của toast khi component bị unmount
   useEffect(() => {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
 
+  // Khởi tạo lại dữ liệu biểu mẫu từ thông tin user và xóa các lỗi/mật khẩu cũ mỗi khi mở modal
   useEffect(() => {
     if (user && isOpen) {
       setHoTen(user.hoTen || '');
@@ -95,23 +106,27 @@ const ProfileModal = ({ isOpen, onClose }) => {
     }
   }, [user, isOpen]);
 
+  // Không render modal khi ở trạng thái đóng
   if (!isOpen) return null;
 
+  // Xử lý chọn tệp ảnh đại diện mới: kiểm tra định dạng/dung lượng, xem trước ngay và tải lên máy chủ
   const handleAvatarFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    // Chỉ chấp nhận các tệp định dạng hình ảnh
     if (!file.type.startsWith('image/')) {
       showToast('Vui lòng chọn tệp hình ảnh hợp lệ (JPG, PNG, WebP).', 'error');
       return;
     }
 
+    // Giới hạn dung lượng tệp tối đa 5MB
     if (file.size > 5 * 1024 * 1024) {
       showToast('Dung lượng ảnh không được vượt quá 5MB.', 'error');
       return;
     }
 
-    // Local object URL for instant preview
+    // Tạo đường dẫn tạm cục bộ để hiển thị ảnh xem trước ngay lập tức
     const previewUrl = URL.createObjectURL(file);
     setAvatarPreview(previewUrl);
 
@@ -124,16 +139,19 @@ const ProfileModal = ({ isOpen, onClose }) => {
         showToast('Tải ảnh đại diện lên thành công. Bấm "Lưu thông tin hồ sơ" để hoàn tất.', 'success');
       }
     } catch (err) {
+      // Nếu tải lên thất bại, khôi phục lại ảnh đại diện cũ của người dùng
       showToast(err.message || 'Không thể tải ảnh đại diện lên máy chủ.', 'error');
       setAvatarPreview(user?.avatarUrl ? resolveImageUrl(user.avatarUrl) : '');
     } finally {
       setIsUploadingAvatar(false);
+      // Đặt lại giá trị input file để người dùng có thể chọn lại cùng một tệp nếu cần
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
     }
   };
 
+  // Đánh dấu gỡ ảnh đại diện hiện tại (chỉ lưu thực tế khi người dùng bấm nút lưu hồ sơ)
   const handleRemoveAvatar = () => {
     setAvatarUrl(null);
     setAvatarPreview('');
@@ -143,10 +161,11 @@ const ProfileModal = ({ isOpen, onClose }) => {
     showToast('Đã chọn gỡ ảnh đại diện. Bấm "Lưu thông tin hồ sơ" để hoàn tất.', 'info');
   };
 
+  // Kiểm tra dữ liệu và gửi yêu cầu cập nhật thông tin hồ sơ cá nhân lên máy chủ
   const handleSaveProfile = async (e) => {
     e.preventDefault();
 
-    // Custom Tailwind client validation
+    // Kiểm tra hợp lệ dữ liệu nhập phía giao diện
     const errors = {};
     if (!hoTen || !hoTen.trim()) {
       errors.hoTen = 'Vui lòng nhập họ và tên của bạn';
@@ -171,7 +190,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
       setIsProfileSaved(true);
       showToast('Cập nhật thông tin hồ sơ thành công!', 'success', 2500);
 
-      // Auto close modal after brief confirmation so user returns to updated page
+      // Tự động đóng modal sau một khoảng ngắn để người dùng thấy trạng thái lưu thành công
       setTimeout(() => {
         onClose();
       }, 1200);
@@ -182,16 +201,18 @@ const ProfileModal = ({ isOpen, onClose }) => {
     }
   };
 
+  // Xác thực và gửi yêu cầu đổi mật khẩu cho tài khoản đăng nhập nội bộ
   const handleChangePassword = async (e) => {
     e.preventDefault();
     setPasswordApiError('');
 
+    // Tài khoản liên kết Google không sử dụng mật khẩu riêng trên hệ thống
     if (isGoogleAccount) {
       showToast('Tài khoản Google không sử dụng mật khẩu riêng trên TravelMate.', 'error');
       return;
     }
 
-    // Custom Tailwind client validation without browser tooltips
+    // Kiểm tra các điều kiện hợp lệ của mật khẩu phía giao diện (không dùng tooltip mặc định của trình duyệt)
     const errors = {};
     if (!matKhauHienTai || !matKhauHienTai.trim()) {
       errors.matKhauHienTai = 'Vui lòng nhập mật khẩu hiện tại';
@@ -231,7 +252,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
       setMatKhauMoi('');
       setXacNhanMatKhau('');
 
-      // Auto close after brief moment
+      // Tự động đóng modal sau khi đổi mật khẩu thành công
       setTimeout(() => {
         onClose();
       }, 1500);
@@ -244,6 +265,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
     }
   };
 
+  // Định dạng ngày tạo tài khoản sang chuẩn ngày/tháng/năm tiếng Việt
   const formattedCreatedAt = user?.createdAt
     ? new Date(user.createdAt).toLocaleDateString('vi-VN', {
         day: '2-digit',
@@ -254,8 +276,9 @@ const ProfileModal = ({ isOpen, onClose }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
+      {/* Khung hộp thoại hồ sơ cá nhân */}
       <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-100 relative max-h-[92vh] flex flex-col overflow-hidden font-sans">
-        {/* Floating Toast Notification */}
+        {/* Thông báo nổi (Toast) hiển thị kết quả thao tác ở phía trên modal */}
         {toast && (
           <div
             className={`absolute top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl shadow-xl border flex items-center gap-2.5 transition-all duration-300 animate-slideDown max-w-[90%] ${
@@ -273,7 +296,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
           </div>
         )}
 
-        {/* Header */}
+        {/* Phần đầu modal: tiêu đề, mô tả ngắn và nút đóng */}
         <div className="flex items-center justify-between px-6 sm:px-8 pt-6 pb-4 border-b border-slate-100">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center border border-sky-100">
@@ -297,7 +320,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
           </button>
         </div>
 
-        {/* Tab Switcher */}
+        {/* Thanh chuyển đổi giữa tab Thông tin cá nhân và tab Bảo mật & Mật khẩu */}
         <div className="flex border-b border-slate-100 px-6 sm:px-8 bg-slate-50/50">
           <button
             type="button"
@@ -338,11 +361,12 @@ const ProfileModal = ({ isOpen, onClose }) => {
           </button>
         </div>
 
-        {/* Content Area */}
+        {/* Khu vực nội dung chính có thanh cuộn dọc theo từng tab */}
         <div className="overflow-y-auto px-6 sm:px-8 py-6 flex-1 space-y-5">
+          {/* Nội dung tab Thông tin cá nhân */}
           {activeTab === 'profile' && (
             <form onSubmit={handleSaveProfile} noValidate className="space-y-5">
-              {/* Avatar Section */}
+              {/* Khu vực ảnh đại diện: xem trước, tải ảnh mới và gỡ ảnh */}
               <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 p-4 rounded-2xl bg-slate-50 border border-slate-100">
                 <div className="relative group shrink-0">
                   {avatarPreview ? (
@@ -357,7 +381,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
                     </div>
                   )}
 
-                  {/* Upload button overlay */}
+                  {/* Lớp phủ hiển thị khi di chuột vào ảnh đại diện để kích hoạt chọn ảnh mới */}
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
@@ -375,6 +399,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
                     )}
                   </button>
 
+                  {/* Thẻ input chọn tệp ảnh ẩn, được kích hoạt thông qua fileInputRef */}
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -434,7 +459,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
                 </div>
               </div>
 
-              {/* Full Name */}
+              {/* Trường nhập họ và tên (bắt buộc) */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Họ và tên <span className="text-rose-500">*</span>
@@ -466,7 +491,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
                 )}
               </div>
 
-              {/* Email (Readonly) */}
+              {/* Trường địa chỉ Email ở chế độ chỉ đọc (không cho phép thay đổi) */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
@@ -486,7 +511,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
                 </div>
               </div>
 
-              {/* Date of Birth */}
+              {/* Trường chọn ngày tháng năm sinh */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Ngày tháng năm sinh
@@ -505,7 +530,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
                 </p>
               </div>
 
-              {/* Account Meta Info */}
+              {/* Khối thông tin tóm tắt tài khoản: vai trò và ngày tham gia */}
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
@@ -525,7 +550,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
                 </div>
               </div>
 
-              {/* Submit Button with Success State */}
+              {/* Nút lưu hồ sơ kèm hiển thị trạng thái đang xử lý và lưu thành công */}
               <div className="pt-2">
                 <button
                   type="submit"
@@ -557,10 +582,11 @@ const ProfileModal = ({ isOpen, onClose }) => {
             </form>
           )}
 
+          {/* Nội dung tab Bảo mật & Mật khẩu */}
           {activeTab === 'security' && (
             <div className="space-y-5">
               {isGoogleAccount ? (
-                /* Google OAuth Account Notice */
+                /* Thông báo dành cho tài khoản đăng nhập liên kết Google OAuth */
                 <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-50/70 via-sky-50/50 to-white border border-emerald-100 space-y-4">
                   <div className="flex items-start gap-3.5">
                     <div className="w-10 h-10 rounded-2xl bg-white shadow-sm border border-emerald-200 flex items-center justify-center shrink-0">
@@ -607,7 +633,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
                   </a>
                 </div>
               ) : (
-                /* Local JWT Email/Password Form */
+                /* Biểu mẫu đổi mật khẩu cho tài khoản đăng ký bằng email và mật khẩu nội bộ */
                 <form onSubmit={handleChangePassword} noValidate className="space-y-4">
                   <div className="p-3.5 rounded-2xl bg-sky-50/60 border border-sky-100 flex items-start gap-2.5">
                     <KeyRound size={18} className="text-sky-600 shrink-0 mt-0.5" />
@@ -623,7 +649,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
                     </div>
                   )}
 
-                  {/* Current Password */}
+                  {/* Trường nhập mật khẩu hiện tại kèm nút ẩn/hiện ký tự */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                       Mật khẩu hiện tại <span className="text-rose-500">*</span>
@@ -663,7 +689,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
                     )}
                   </div>
 
-                  {/* New Password */}
+                  {/* Trường nhập mật khẩu mới kèm nút ẩn/hiện ký tự */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                       Mật khẩu mới <span className="text-rose-500">*</span>
@@ -702,7 +728,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
                     )}
                   </div>
 
-                  {/* Confirm New Password */}
+                  {/* Trường nhập xác nhận lại mật khẩu mới kèm nút ẩn/hiện ký tự */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                       Xác nhận mật khẩu mới <span className="text-rose-500">*</span>
@@ -741,7 +767,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
                     )}
                   </div>
 
-                  {/* Submit Button with Success State */}
+                  {/* Nút xác nhận cập nhật mật khẩu mới kèm trạng thái đang lưu và hoàn tất */}
                   <div className="pt-2">
                     <button
                       type="submit"

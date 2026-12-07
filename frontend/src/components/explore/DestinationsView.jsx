@@ -4,6 +4,7 @@ import { Search, Filter, Loader2, Sparkles, Check, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import DestinationCard from './DestinationCard';
 
+// Thành phần hiển thị danh sách địa danh khám phá kèm thanh tìm kiếm, lọc đa loại hình và ưu tiên theo sở thích người dùng
 const DestinationsView = ({
   destinations = [],
   categories = [],
@@ -14,11 +15,14 @@ const DestinationsView = ({
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
 
+  // Trích xuất mảng sở thích đã lưu trong hồ sơ người dùng hiện tại
   const userPreferences = useMemo(() => {
     return Array.isArray(user?.soThich) ? user.soThich : [];
   }, [user]);
 
+  // Từ khóa tìm kiếm theo tên địa danh hoặc tỉnh thành
   const [searchQuery, setSearchQuery] = useState(initialSearch);
+  // Danh sách tên loại hình đang được chọn lọc (hỗ trợ nhận nhiều loại hình phân cách bằng dấu phẩy từ URL/props)
   const [selectedCategories, setSelectedCategories] = useState(() => {
     if (!initialCategory || initialCategory === 'Tất cả') return [];
     return initialCategory
@@ -26,9 +30,10 @@ const DestinationsView = ({
       .map((c) => c.trim())
       .filter(Boolean);
   });
+  // Trạng thái bật chế độ chỉ hiển thị các địa danh khớp sở thích cá nhân
   const [onlyMyPreferences, setOnlyMyPreferences] = useState(false);
 
-  // User preference category names
+  // Ánh xạ danh sách mã/tên sở thích của người dùng sang tên hiển thị tương ứng trong bảng loại hình
   const userPrefCategoryNames = useMemo(() => {
     if (!userPreferences.length) return [];
     return categories
@@ -43,7 +48,7 @@ const DestinationsView = ({
       .map((c) => c.ten || c.name || c);
   }, [categories, userPreferences]);
 
-  // Compute matched preferences dynamically based on live userPreferences and categories
+  // Tính toán danh sách sở thích trùng khớp của một địa danh dựa trên sở thích người dùng và danh mục loại hình
   const getMatchedPreferences = useCallback(
     (dest) => {
       if (!isAuthenticated || !userPreferences || userPreferences.length === 0) {
@@ -64,7 +69,7 @@ const DestinationsView = ({
 
       const matched = [];
 
-      // 1. Direct match by ID and Name pairs
+      // 1. Đối chiếu trực tiếp theo cặp mã loại hình và tên tương ứng của địa danh
       dIds.forEach((id, idx) => {
         const name = dNames[idx] || id;
         const isMatched = userPreferences.some((p) => {
@@ -76,7 +81,7 @@ const DestinationsView = ({
         }
       });
 
-      // 2. Direct match by category names
+      // 2. Đối chiếu trực tiếp theo tên loại hình của địa danh
       dNames.forEach((name) => {
         const isMatched = userPreferences.some((p) => {
           const pStr = String(p).trim().toLowerCase();
@@ -87,7 +92,7 @@ const DestinationsView = ({
         }
       });
 
-      // 3. Match via categories lookup table
+      // 3. Đối chiếu gián tiếp qua bảng danh mục loại hình để khớp giữa mã và tên
       if (Array.isArray(categories) && categories.length > 0) {
         categories.forEach((cat) => {
           const cId = String(cat.maLoaiHinh || cat.id || '').trim().toLowerCase();
@@ -109,7 +114,7 @@ const DestinationsView = ({
         });
       }
 
-      // 4. Fallback to backend matchedLoaiHinh if dynamic matched is empty
+      // 4. Dự phòng: dùng danh sách khớp sẵn từ backend nếu bước đối chiếu động không tìm thấy
       if (matched.length === 0) {
         const backendMatched =
           Array.isArray(dest.matchedLoaiHinh) && dest.matchedLoaiHinh.length > 0
@@ -125,6 +130,7 @@ const DestinationsView = ({
     [isAuthenticated, userPreferences, categories]
   );
 
+  // Kiểm tra xem toàn bộ loại hình thuộc sở thích người dùng đã được chọn trong bộ lọc hay chưa
   const areAllPrefsSelected = useMemo(() => {
     if (userPrefCategoryNames.length === 0) return false;
     return userPrefCategoryNames.every((name) =>
@@ -132,7 +138,7 @@ const DestinationsView = ({
     );
   }, [userPrefCategoryNames, selectedCategories]);
 
-  // Toggle single category selection (checkbox style)
+  // Bật hoặc tắt một loại hình trong bộ lọc chọn nhiều (kiểu checkbox)
   const handleToggleCategory = (catName) => {
     setSelectedCategories((prev) => {
       const exists = prev.some((c) => c.toLowerCase() === catName.toLowerCase());
@@ -145,13 +151,13 @@ const DestinationsView = ({
     setOnlyMyPreferences(false);
   };
 
-  // Reset to "Tất cả"
+  // Đặt lại bộ lọc về trạng thái hiển thị "Tất cả"
   const handleSelectAll = () => {
     setSelectedCategories([]);
     setOnlyMyPreferences(false);
   };
 
-  // Toggle user preferences
+  // Bật/tắt nhanh bộ lọc theo toàn bộ sở thích đã lưu của người dùng
   const handleToggleUserPreferences = () => {
     if (areAllPrefsSelected || onlyMyPreferences) {
       setSelectedCategories([]);
@@ -162,6 +168,7 @@ const DestinationsView = ({
     }
   };
 
+  // Lọc và sắp xếp danh sách địa danh theo từ khóa, loại hình đã chọn và mức độ phù hợp sở thích
   const filteredDestinations = useMemo(() => {
     return destinations
       .filter((dest) => {
@@ -169,6 +176,7 @@ const DestinationsView = ({
         const location = (dest.tinhThanh || dest.location || '').toLowerCase();
         const query = searchQuery.trim().toLowerCase();
 
+        // Lọc theo từ khóa tìm kiếm trên tên địa danh hoặc tỉnh thành
         const matchSearch = !query || name.includes(query) || location.includes(query);
         if (!matchSearch) return false;
 
@@ -184,7 +192,7 @@ const DestinationsView = ({
           ? dest.ma_loai_hinh
           : [];
 
-        // Filter by user personal preferences shortcut
+        // Lọc theo chế độ ưu tiên sở thích cá nhân khi chưa chọn loại hình thủ công
         if (onlyMyPreferences && selectedCategories.length === 0) {
           const matchUserPref =
             (dest.matchScore || 0) > 0 ||
@@ -195,7 +203,7 @@ const DestinationsView = ({
           if (!matchUserPref) return false;
         }
 
-        // Multi-select category filtering (matches ANY selected category)
+        // Lọc chọn nhiều loại hình (khớp ít nhất một loại hình trong danh sách đang chọn)
         if (selectedCategories.length > 0) {
           const matchesAny = selectedCategories.some((sel) => {
             const selLower = sel.toLowerCase();
@@ -212,7 +220,7 @@ const DestinationsView = ({
         return true;
       })
       .sort((a, b) => {
-        // 1. Sort by count of matched selected categories (more matches first)
+        // 1. Ưu tiên địa danh khớp nhiều loại hình đang chọn hơn lên trước
         if (selectedCategories.length > 0) {
           const countMatches = (dest) => {
             const dCats = (dest.loaiHinh || dest.loai_hinh || []).map((c) => c.toLowerCase());
@@ -227,22 +235,23 @@ const DestinationsView = ({
           if (matchDiff !== 0) return matchDiff;
         }
 
-        // 2. Naturally prioritize destinations matching user preferences
+        // 2. Tiếp theo ưu tiên các địa danh phù hợp với sở thích cá nhân của người dùng
         const matchCountA = getMatchedPreferences(a).length;
         const matchCountB = getMatchedPreferences(b).length;
         const scoreA = (a.matchScore || a.match_score || 0) + matchCountA * 10;
         const scoreB = (b.matchScore || b.match_score || 0) + matchCountB * 10;
         if (scoreA !== scoreB) return scoreB - scoreA;
 
-        // 3. Alphabetical order
+        // 3. Cuối cùng sắp xếp theo thứ tự bảng chữ cái tên địa danh
         return (a.ten || a.name || '').localeCompare(b.ten || b.name || '');
       });
   }, [destinations, searchQuery, selectedCategories, onlyMyPreferences, userPreferences, getMatchedPreferences]);
 
   return (
     <>
-      {/* Search & Multi-select Category Filter Bar */}
+      {/* Thanh tìm kiếm và bộ lọc chọn nhiều loại hình du lịch */}
       <div className="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 mb-5 flex flex-col lg:flex-row gap-4 items-center justify-between">
+        {/* Ô nhập từ khóa tìm kiếm địa danh hoặc tỉnh thành */}
         <div className="relative w-full lg:w-96 shrink-0">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={22} />
           <input
@@ -254,10 +263,11 @@ const DestinationsView = ({
           />
         </div>
 
+        {/* Hàng nút lọc nhanh theo sở thích và danh sách loại hình */}
         <div className="flex items-center gap-3 overflow-x-auto w-full pb-2 lg:pb-0 scrollbar-thin">
           <Filter size={20} className="text-slate-400 mx-1 shrink-0 hidden md:block" />
 
-          {/* Personalized Filter Button for Logged-in Members */}
+          {/* Nút lọc cá nhân hóa dành cho thành viên đã đăng nhập và có lưu sở thích */}
           {isAuthenticated && userPreferences.length > 0 && (
             <button
               type="button"
@@ -273,7 +283,7 @@ const DestinationsView = ({
             </button>
           )}
 
-          {/* Tất cả / Bỏ lọc */}
+          {/* Nút chọn hiển thị tất cả / bỏ lọc loại hình */}
           <button
             type="button"
             onClick={handleSelectAll}
@@ -286,7 +296,7 @@ const DestinationsView = ({
             <span>Tất cả</span>
           </button>
 
-          {/* Multi-select Category Checkbox Pills */}
+          {/* Danh sách nút chọn nhiều loại hình du lịch dạng thẻ checkbox */}
           {categories.map((cat) => {
             const catName = typeof cat === 'string' ? cat : cat.ten || cat.tenChuDe || cat.name;
             const catId = typeof cat === 'object' ? cat.maLoaiHinh || cat.id : cat;
@@ -308,7 +318,7 @@ const DestinationsView = ({
                     : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
                 }`}
               >
-                {/* Visual Checkbox Square */}
+                {/* Ô vuông mô phỏng checkbox thể hiện trạng thái đang chọn */}
                 <span
                   className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center transition-all ${
                     isSelected
@@ -326,6 +336,7 @@ const DestinationsView = ({
 
                 <span>{catName}</span>
 
+                {/* Nhãn đánh dấu loại hình trùng với sở thích đã lưu của người dùng */}
                 {isUserPref && (
                   <span
                     className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
@@ -341,7 +352,7 @@ const DestinationsView = ({
             );
           })}
 
-          {/* Quick Clear Filter Button */}
+          {/* Nút xóa nhanh tất cả loại hình đang chọn */}
           {selectedCategories.length > 0 && (
             <button
               type="button"
@@ -356,7 +367,7 @@ const DestinationsView = ({
         </div>
       </div>
 
-      {/* Filter Info Status Bar */}
+      {/* Thanh thông tin trạng thái bộ lọc hiện tại */}
       <div className="mb-6 px-1 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-slate-500 gap-2">
         <div className="flex items-center gap-1.5 flex-wrap">
           {selectedCategories.length > 0 ? (
@@ -394,14 +405,14 @@ const DestinationsView = ({
         )}
       </div>
 
-      {/* Loading state */}
+      {/* Khu vực nội dung chính: trạng thái đang tải, lưới địa danh hoặc thông báo không tìm thấy */}
       {loading ? (
         <div className="flex flex-col items-center justify-center py-24">
           <Loader2 size={36} className="text-primary animate-spin mb-3" />
           <p className="text-sm font-semibold text-slate-500">Đang tải danh sách địa danh từ hệ thống...</p>
         </div>
       ) : filteredDestinations.length > 0 ? (
-        /* Destinations Grid */
+        /* Lưới hiển thị các thẻ địa danh sau khi lọc và sắp xếp */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
           {filteredDestinations.map((dest) => (
             <DestinationCard
@@ -413,6 +424,7 @@ const DestinationsView = ({
           ))}
         </div>
       ) : (
+        /* Giao diện trạng thái trống khi không có địa danh nào thỏa điều kiện lọc */
         <div className="text-center py-20 bg-white rounded-2xl border border-slate-200 shadow-sm mb-16">
           <div className="text-slate-300 mb-4 flex justify-center">
             <Search size={64} />
@@ -434,4 +446,5 @@ const DestinationsView = ({
   );
 };
 
+// Dùng React.memo để tránh render lại danh sách khi props không thay đổi
 export default React.memo(DestinationsView);

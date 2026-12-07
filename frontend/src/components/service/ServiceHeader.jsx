@@ -10,6 +10,7 @@ import {
   Check,
 } from 'lucide-react';
 
+// Phần đầu trang chi tiết dịch vụ: đường dẫn quay lại, tên, điểm đánh giá, địa chỉ và các nút thao tác nhanh
 const ServiceHeader = ({
   data,
   isHotel,
@@ -24,7 +25,7 @@ const ServiceHeader = ({
 }) => {
   return (
     <>
-      {/* Breadcrumb Back Link */}
+      {/* Liên kết quay lại trang danh thắng tương ứng hoặc quay về trang Khám phá */}
       <div className="mb-4">
         <Link
           to={data.maDiaDiem ? `/location/${data.maDiaDiem}` : '/explore'}
@@ -35,10 +36,11 @@ const ServiceHeader = ({
         </Link>
       </div>
 
-      {/* Header Section */}
+      {/* Khu vực tiêu đề chính: thông tin tổng quan bên trái và cụm nút hành động bên phải */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
         <div>
           <div className="flex flex-wrap items-center gap-3 mb-2">
+            {/* Nhãn phân loại dịch vụ: cơ sở lưu trú hoặc điểm tham quan */}
             <span
               className={`px-3 py-1 text-xs font-bold rounded-full uppercase tracking-wider ${
                 isHotel
@@ -49,10 +51,12 @@ const ServiceHeader = ({
               {isHotel ? 'Cơ sở lưu trú & Khách sạn nghỉ dưỡng' : 'Điểm tham quan & Khám phá'}
             </span>
 
-            {/* Stars */}
+            {/* Thanh 5 sao tô màu theo tỷ lệ phần trăm điểm đánh giá và tổng lượt nhận xét */}
             <div className="flex items-center gap-1">
               {[1, 2, 3, 4, 5].map((star) => {
+                // Khách sạn hiển thị theo hạng sao, điểm tham quan hiển thị theo điểm đánh giá trung bình
                 const ratingScore = isHotel ? data.soSao : data.diemDanhGia || 5;
+                // Tính tỷ lệ phần trăm tô vàng của từng ngôi sao (giới hạn trong khoảng 0% - 100%)
                 const fillPercent = Math.max(0, Math.min(100, (ratingScore - star + 1) * 100));
                 return (
                   <div key={star} className="relative w-4 h-4">
@@ -75,10 +79,12 @@ const ServiceHeader = ({
             </div>
           </div>
 
+          {/* Tên chính của khách sạn hoặc điểm tham quan */}
           <h1 className="text-2xl sm:text-4xl font-extrabold text-gray-900 leading-tight mb-2">
             {data.ten}
           </h1>
 
+          {/* Địa chỉ chi tiết, tọa độ GPS (nếu có) và nút mở chỉ đường trên bản đồ */}
           <p className="text-gray-600 text-sm flex flex-wrap items-center gap-1.5">
             <MapPin className="w-4 h-4 text-rose-500 flex-shrink-0" />
             <span>{data.diaChi}</span>
@@ -99,8 +105,9 @@ const ServiceHeader = ({
           </p>
         </div>
 
-        {/* Action Buttons */}
+        {/* Cụm nút thao tác nhanh: thêm vào bảng so sánh và lưu vào danh sách yêu thích */}
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {/* Nút bật/tắt so sánh chỉ áp dụng cho dịch vụ khách sạn */}
           {isHotel && onToggleCompare && (
             <button
               type="button"
@@ -117,6 +124,7 @@ const ServiceHeader = ({
             </button>
           )}
 
+          {/* Nút lưu hoặc bỏ lưu dịch vụ khỏi danh sách yêu thích (vô hiệu hóa khi đang gửi yêu cầu) */}
           <button
             onClick={onToggleWishlist}
             disabled={wishlistLoading}

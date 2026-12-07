@@ -1,3 +1,4 @@
+// Tiện ích ánh xạ, hiển thị và tự động gợi ý biểu tượng (icon) cho các tiện nghi khách sạn
 import React from 'react';
 import {
   Sparkles,
@@ -18,6 +19,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
+// Danh sách các tùy chọn biểu tượng tiện nghi khách sạn kèm nhãn hiển thị và màu sắc đại diện
 export const AMENITY_ICON_OPTIONS = [
   { key: 'sparkles', label: 'Nổi bật', Component: Sparkles, colorClass: 'text-amber-500' },
   { key: 'waves', label: 'Hồ bơi / Bể sục', Component: Waves, colorClass: 'text-sky-600' },
@@ -37,22 +39,26 @@ export const AMENITY_ICON_OPTIONS = [
   { key: 'shield', label: 'An ninh / Két sắt', Component: ShieldCheck, colorClass: 'text-emerald-700' },
 ];
 
+// Chuyển danh sách thành bản đồ tra cứu nhanh theo khóa biểu tượng
 const AMENITY_ICON_MAP = AMENITY_ICON_OPTIONS.reduce((acc, item) => {
   acc[item.key] = item;
   return acc;
 }, {});
 
+// Trả về metadata của biểu tượng tiện nghi; dự phòng bằng 'sparkles' khi khóa không tồn tại
 export const getAmenityIconMeta = (iconName) => {
   const key = typeof iconName === 'string' ? iconName.trim().toLowerCase() : 'sparkles';
   return AMENITY_ICON_MAP[key] || AMENITY_ICON_MAP.sparkles;
 };
 
+// Render component biểu tượng tiện nghi với lớp CSS tùy biến và màu sắc đi kèm
 export const renderAmenityIcon = (iconName, className = 'w-4 h-4') => {
   const meta = getAmenityIconMeta(iconName);
   const IconComponent = meta.Component;
   return <IconComponent className={`${className} ${meta.colorClass} shrink-0`} />;
 };
 
+// Bộ quy tắc đối chiếu từ khóa để tự động chọn biểu tượng phù hợp theo tên tiện nghi
 const AMENITY_KEYWORD_RULES = [
   { key: 'waves', keywords: ['hồ bơi', 'bể bơi', 'vô cực', 'bơi lội'] },
   { key: 'bath', keywords: ['bồn tắm', 'jacuzzi', 'bể sục', 'ngâm khoáng'] },
@@ -71,11 +77,13 @@ const AMENITY_KEYWORD_RULES = [
   { key: 'shield', keywords: ['an ninh', 'bảo vệ', 'két sắt', 'lễ tân 24', 'camera'] },
 ];
 
+// Gợi ý khóa biểu tượng phù hợp dựa trên nội dung văn bản của tiện nghi
 export const suggestAmenityIcon = (text) => {
   if (!text || typeof text !== 'string') return 'sparkles';
   const normalized = text.trim().toLowerCase();
   if (!normalized) return 'sparkles';
 
+  // Trả về khóa đầu tiên có từ khóa xuất hiện trong chuỗi đầu vào
   for (const rule of AMENITY_KEYWORD_RULES) {
     if (rule.keywords.some((kw) => normalized.includes(kw))) {
       return rule.key;

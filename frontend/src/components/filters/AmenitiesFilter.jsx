@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 
+// Component bộ lọc danh sách tiện nghi (dạng chọn nhiều checkbox) có hỗ trợ thu gọn/mở rộng
 const AmenitiesFilter = ({
   amenities = [],
   selectedAmenities = [],
@@ -9,15 +10,19 @@ const AmenitiesFilter = ({
   initialCount = 6,
   title = 'Tiện nghi',
 }) => {
+  // Trạng thái điều khiển việc hiển thị toàn bộ danh sách tiện nghi hay chỉ số lượng ban đầu
   const [showAll, setShowAll] = useState(false);
 
+  // Không hiển thị khối bộ lọc nếu không có dữ liệu tiện nghi nào
   if (!amenities || amenities.length === 0) return null;
 
+  // Cắt danh sách tiện nghi theo trạng thái mở rộng và tính số mục còn ẩn
   const visibleAmenities = showAll ? amenities : amenities.slice(0, initialCount);
   const remainingCount = amenities.length - initialCount;
 
   return (
     <div className="pb-6 border-b border-slate-100">
+      {/* Tiêu đề bộ lọc và nút bỏ chọn nhanh khi đã có ít nhất một tiện nghi được chọn */}
       <div className="flex items-center justify-between mb-3">
         <h3 className="font-extrabold text-slate-900 text-xs sm:text-sm uppercase tracking-wider">
           {title}
@@ -33,8 +38,10 @@ const AmenitiesFilter = ({
         )}
       </div>
 
+      {/* Danh sách các mục tiện nghi dạng nút chọn kèm số lượng kết quả tương ứng */}
       <div className="space-y-1.5">
         {visibleAmenities.map(([name, count]) => {
+          // Kiểm tra tiện nghi hiện tại có đang nằm trong danh sách đã chọn hay không
           const isChecked = selectedAmenities.includes(name);
 
           return (
@@ -70,6 +77,7 @@ const AmenitiesFilter = ({
         })}
       </div>
 
+      {/* Nút mở rộng hoặc thu gọn danh sách khi tổng số tiện nghi vượt quá initialCount */}
       {amenities.length > initialCount && (
         <button
           type="button"
@@ -93,4 +101,5 @@ const AmenitiesFilter = ({
   );
 };
 
+// Dùng React.memo để tránh render lại không cần thiết khi props không thay đổi
 export default React.memo(AmenitiesFilter);

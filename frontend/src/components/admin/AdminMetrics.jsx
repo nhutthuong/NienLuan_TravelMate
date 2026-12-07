@@ -1,3 +1,4 @@
+// Hàng thẻ chỉ số tổng quan (KPI) hiển thị trên đầu trang quản trị
 import React from 'react';
 import { 
   MapPin, 
@@ -10,6 +11,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 
+// Nhận các số liệu thống kê tổng hợp từ AdminDashboard để hiển thị dạng lưới 5 cột
 const AdminMetrics = ({
   destinationsCount,
   servicesCount,
@@ -21,7 +23,7 @@ const AdminMetrics = ({
 }) => {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-      {/* Metric 1: Địa danh */}
+      {/* Thẻ chỉ số 1: Tổng số địa danh du lịch đang quản lý */}
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow transition-shadow">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Danh mục Địa danh</span>
@@ -35,7 +37,7 @@ const AdminMetrics = ({
         </span>
       </div>
 
-      {/* Metric 2: Khách sạn */}
+      {/* Thẻ chỉ số 2: Tổng số khách sạn trong hệ thống */}
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow transition-shadow">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Khách sạn</span>
@@ -49,7 +51,7 @@ const AdminMetrics = ({
         </span>
       </div>
 
-      {/* Metric 3: Đánh giá, bình luận */}
+      {/* Thẻ chỉ số 3: Tổng số đánh giá, điểm trung bình và cảnh báo spam cần duyệt */}
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow transition-shadow">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Đánh giá, bình luận</span>
@@ -64,6 +66,7 @@ const AdminMetrics = ({
             {reviewsAverageRating}
           </span>
         </div>
+        {/* Hiển thị cảnh báo đỏ nếu còn đánh giá bị gắn cờ spam, ngược lại báo đã kiểm duyệt */}
         {flaggedReviewsCount > 0 ? (
           <span className="text-xs text-rose-500 font-semibold inline-flex items-center gap-1 mt-1">
             <AlertCircle size={12} /> {flaggedReviewsCount} nghi vấn spam
@@ -75,7 +78,7 @@ const AdminMetrics = ({
         )}
       </div>
 
-      {/* Metric 4: Người dùng */}
+      {/* Thẻ chỉ số 4: Tổng số tài khoản thành viên và số tài khoản đang bị khóa */}
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow transition-shadow">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tổng Thành viên</span>
@@ -89,7 +92,7 @@ const AdminMetrics = ({
         </span>
       </div>
 
-      {/* Metric 5: Hiệu suất ResNet50 */}
+      {/* Thẻ chỉ số 5: Độ chính xác trung bình của mô hình nhận diện ảnh ResNet50 */}
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow transition-shadow">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Độ chính xác AI</span>

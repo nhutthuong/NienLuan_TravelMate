@@ -5,7 +5,7 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Footer from '../components/Footer';
 
-// Modular child components
+// Các component con chia tách theo từng phần nội dung của trang chi tiết địa điểm
 import LocationHero from '../components/location/LocationHero';
 import LocationOverview from '../components/location/LocationOverview';
 import LocationWeather from '../components/location/LocationWeather';
@@ -16,15 +16,20 @@ import LocationSidebar from '../components/location/LocationSidebar';
 import LocationMapModal from '../components/location/LocationMapModal';
 import LocationExploreModal from '../components/location/LocationExploreModal';
 
+// Trang Chi tiết địa điểm: hiển thị thông tin tổng quan, thời tiết, điểm tham quan,
+// khách sạn gần đó, địa điểm liên quan, bản đồ tương tác và hỗ trợ lưu danh sách yêu thích.
 const LocationDetail = () => {
+  // Lấy mã địa điểm từ URL, state điều hướng (nếu đi từ kết quả AI) và trạng thái đăng nhập
   const { id } = useParams();
   const locationState = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
 
+  // Xác định người dùng có đến từ kết quả nhận diện AI hay không cùng độ tin cậy tương ứng
   const isFromAI = Boolean(locationState.state?.fromAI);
   const aiConfidence = locationState.state?.confidence || '99.4%';
 
+  // Các state lưu dữ liệu địa điểm, danh mục, trạng thái tải/lỗi và trạng thái yêu thích
   const [location, setLocation] = useState(null);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -32,11 +37,12 @@ const LocationDetail = () => {
   const [isFavorited, setIsFavorited] = useState(false);
   const [wishlistLoading, setWishlistLoading] = useState(false);
 
+  // Các state điều khiển popup bản đồ và modal xem toàn bộ điểm tham quan/khách sạn
   const [showMapPopup, setShowMapPopup] = useState(false);
   const [showAllModal, setShowAllModal] = useState(false);
-  const [activeTab, setActiveTab] = useState('all'); // 'all', 'spots', 'hotels'
+  const [activeTab, setActiveTab] = useState('all'); // Các giá trị: 'all', 'spots', 'hotels'
 
-  // Resolve ID format (supports DD0001-DD0010 or numeric 1-10)
+  // Chuẩn hóa mã địa điểm từ URL (hỗ trợ cả dạng DD0001-DD0010 hoặc dạng số 1-10)
   const resolveLocationId = useCallback((rawId) => {
     if (!rawId) return 'DD0010';
     if (rawId.startsWith('DD')) return rawId;
@@ -47,6 +53,7 @@ const LocationDetail = () => {
     return rawId;
   }, []);
 
+  // Gọi đồng thời API lấy chi tiết địa điểm và danh sách danh mục lọc
   const fetchLocationDetail = useCallback(async () => {
     try {
       setLoading(true);
@@ -67,11 +74,13 @@ const LocationDetail = () => {
     }
   }, [id, resolveLocationId]);
 
+  // Cuộn trang lên đầu và tải lại dữ liệu mỗi khi mã địa điểm thay đổi
   useEffect(() => {
     window.scrollTo(0, 0);
     fetchLocationDetail();
   }, [fetchLocationDetail]);
 
+  // Thêm hoặc bỏ địa điểm hiện tại khỏi danh sách yêu thích (yêu cầu đăng nhập)
   const handleToggleWishlist = async () => {
     if (!isAuthenticated) {
       navigate('/login', { state: { from: locationState.pathname } });
@@ -90,7 +99,9 @@ const LocationDetail = () => {
     }
   };
 
+  // Xử lý bật/tắt yêu thích cho từng khách sạn hoặc điểm tham quan con thuộc địa điểm
   const handleSubItemWishlist = async (e, type, itemId) => {
+    // Ngăn sự kiện click lan ra thẻ card bên ngoài làm chuyển trang ngoài ý muốn
     e.stopPropagation();
     if (!isAuthenticated) {
       navigate('/login', { state: { from: locationState.pathname } });
@@ -101,6 +112,7 @@ const LocationDetail = () => {
       const payload = type === 'hotel' ? { maKhachSan: itemId } : { maDiemTQ: itemId };
       const res = await api.wishlist.toggle(payload);
 
+      // Cập nhật ngay trạng thái isFavorited của mục tương ứng trong state hiện tại
       if (type === 'hotel') {
         setLocation((prev) => ({
           ...prev,
@@ -121,6 +133,7 @@ const LocationDetail = () => {
     }
   };
 
+  // Điều hướng đặt phòng: mở trang OTA bên ngoài nếu có đường dẫn hợp lệ, ngược lại xem chi tiết khách sạn trong hệ thống
   const handleBookingRedirect = (e, bookingUrl, fallbackId) => {
     e.stopPropagation();
     if (bookingUrl && bookingUrl !== '#' && bookingUrl.startsWith('http')) {
@@ -130,11 +143,13 @@ const LocationDetail = () => {
     }
   };
 
+  // Định dạng số tiền sang chuẩn hiển thị tiền tệ Việt Nam (VNĐ)
   const formatCurrency = (val) => {
     if (!val || isNaN(val)) return 'Liên hệ';
     return new Intl.NumberFormat('vi-VN').format(val) + '₫';
   };
 
+  // Giao diện khung xương (skeleton) trong lúc đang tải dữ liệu địa điểm
   if (loading) {
     return (
       <div className="flex-1 flex flex-col bg-slate-50 justify-between">
@@ -154,6 +169,7 @@ const LocationDetail = () => {
     );
   }
 
+  // Giao diện thông báo khi xảy ra lỗi tải dữ liệu hoặc mã địa điểm không tồn tại
   if (error || !location) {
     return (
       <div className="flex-1 flex flex-col bg-slate-50 justify-between">
@@ -187,6 +203,7 @@ const LocationDetail = () => {
     );
   }
 
+  // Trích xuất an toàn các danh sách con từ dữ liệu chi tiết địa điểm
   const spotsList = location.attractions || [];
   const hotelsList = location.hotels || [];
   const rawRelatedList = location.relatedLocations || [];
@@ -225,14 +242,14 @@ const LocationDetail = () => {
 
     displayRelatedLocations = [...otherAiLocations, ...remainingSimilar];
   } else {
-    // Nếu chọn xem trực tiếp: render 4 địa điểm theo mức độ tương đồng
+    // Nếu chọn xem trực tiếp: hiển thị 4 địa điểm theo mức độ tương đồng
     displayRelatedLocations = rawRelatedList.slice(0, 4);
   }
 
   return (
     <div className="flex-1 flex flex-col bg-slate-50 justify-between">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-14 text-gray-800 font-sans flex-1">
-        {/* Hero Section */}
+        {/* Khu vực ảnh bìa Hero, huy hiệu AI (nếu có) và nút lưu yêu thích */}
         <LocationHero
           location={location}
           isFromAI={isFromAI}
@@ -245,14 +262,17 @@ const LocationDetail = () => {
           onScanAnother={() => navigate('/?tab=ai')}
         />
 
-        {/* Content Layout */}
+        {/* Bố cục nội dung chính gồm 2 cột: thông tin chi tiết bên trái và thanh tiện ích bên phải */}
         <div className="flex flex-col lg:flex-row gap-8">
-          {/* Main Left Column */}
+          {/* Cột nội dung chính bên trái */}
           <div className="flex-1 space-y-10">
+            {/* Giới thiệu tổng quan về địa điểm */}
             <LocationOverview location={location} />
 
+            {/* Thông tin thời tiết và thời điểm du lịch lý tưởng */}
             <LocationWeather location={location} />
 
+            {/* Danh sách các điểm tham quan nổi bật thuộc địa điểm */}
             <LocationAttractions
               attractions={spotsList}
               defaultImage={location.anhUrl}
@@ -264,6 +284,7 @@ const LocationDetail = () => {
               onSubItemWishlist={handleSubItemWishlist}
             />
 
+            {/* Danh sách khách sạn và khu nghỉ dưỡng gợi ý gần địa điểm */}
             <LocationHotels
               hotels={hotelsList}
               defaultImage={location.anhUrl}
@@ -277,13 +298,14 @@ const LocationDetail = () => {
               formatCurrency={formatCurrency}
             />
 
+            {/* Gợi ý các địa điểm liên quan hoặc kết quả Top K tiếp theo từ AI */}
             <LocationRelated
               relatedLocations={displayRelatedLocations}
               defaultImage={location.anhUrl}
             />
           </div>
 
-          {/* Right Sidebar */}
+          {/* Thanh bên phải chứa thông tin tóm tắt, bản đồ thu nhỏ và lối tắt mở modal */}
           <LocationSidebar
             location={location}
             onOpenMap={() => setShowMapPopup(true)}
@@ -298,7 +320,7 @@ const LocationDetail = () => {
           />
         </div>
 
-        {/* Interactive Map Modal */}
+        {/* Hộp thoại bản đồ tương tác hiển thị vị trí địa điểm */}
         {showMapPopup && (
           <LocationMapModal
             location={location}
@@ -306,7 +328,7 @@ const LocationDetail = () => {
           />
         )}
 
-        {/* Explore All Modal Drawer */}
+        {/* Hộp thoại xem toàn bộ điểm tham quan và khách sạn kèm bộ lọc */}
         {showAllModal && (
           <LocationExploreModal
             locationName={location.ten}
@@ -323,6 +345,7 @@ const LocationDetail = () => {
           />
         )}
       </div>
+      {/* Chân trang */}
       <Footer />
     </div>
   );

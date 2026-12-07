@@ -1,4 +1,5 @@
-// 10 dia diem bieu tuong chuan theo giao dien goc
+// Danh sách 10 địa danh biểu tượng mặc định dùng làm dữ liệu gốc/dự phòng cho trang chủ
+// Mỗi phần tử chứa mã địa điểm (khớp với cơ sở dữ liệu), tên, tỉnh thành, danh hiệu và đường dẫn ảnh tĩnh
 export const ORIGINAL_DESTINATIONS = [
   {
     id: "DD0010",

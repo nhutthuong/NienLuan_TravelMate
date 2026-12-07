@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { MapPin, Clock, Compass, Sparkles, Shirt, Utensils, Building } from 'lucide-react';
 
+// Bộ dữ liệu cẩm nang du lịch được biên soạn riêng cho từng mã địa danh nổi bật (DD0001 - DD0010)
 const DESTINATION_TIPS = {
   DD0001: {
     // Cần Thơ
@@ -214,6 +215,7 @@ const DESTINATION_TIPS = {
   },
 };
 
+// Thanh bên dính theo cuộn trang hiển thị thẻ bản đồ nhanh, cẩm nang du lịch và nút mở modal dịch vụ
 const LocationSidebar = ({
   location = {},
   onOpenMap,
@@ -222,6 +224,7 @@ const LocationSidebar = ({
 }) => {
   const locId = location.maDiaDiem || location.id;
 
+  // Lấy cẩm nang có sẵn theo mã địa danh; nếu không có thì tự tạo nội dung dự phòng từ thuộc tính của địa danh
   const currentGuide = useMemo(() => {
     if (locId && DESTINATION_TIPS[locId]) {
       return DESTINATION_TIPS[locId];
@@ -248,13 +251,14 @@ const LocationSidebar = ({
     };
   }, [locId, location.ten, location.thoiDiemLyTuong, location.quyMo, location.loaiHinh]);
 
+  // Tổng số điểm tham quan và khách sạn dùng để hiển thị trên hai nút hành động cuối sidebar
   const attractionsCount = location.attractions?.length || location.totalAttractions || 0;
   const hotelsCount = location.hotels?.length || location.totalHotels || 0;
 
   return (
     <div className="w-full lg:w-80 flex-shrink-0">
       <div className="sticky top-24 flex flex-col gap-6">
-        {/* Bản đồ mini */}
+        {/* Thẻ bản đồ mini: bấm vào để mở modal bản đồ tương tác chi tiết */}
         <div
           onClick={onOpenMap}
           className="bg-sky-50 rounded-3xl p-5 cursor-pointer shadow-sm hover:shadow-md transition border border-sky-100 group"
@@ -311,6 +315,7 @@ const LocationSidebar = ({
             {currentGuide.subtitle}
           </p>
 
+          {/* Danh sách từng mục mẹo du lịch kèm biểu tượng minh họa */}
           <div className="space-y-4">
             {currentGuide.tips.map((tip, idx) => (
               <div key={idx} className="flex items-start gap-3">
@@ -329,6 +334,7 @@ const LocationSidebar = ({
             ))}
           </div>
 
+          {/* Cụm nút mở nhanh modal xem toàn bộ điểm tham quan và khách sạn lưu trú */}
           <div className="pt-5 mt-5 border-t border-slate-100 flex flex-col gap-2.5">
             <button
               type="button"

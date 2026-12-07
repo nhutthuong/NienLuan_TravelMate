@@ -1,3 +1,4 @@
+// Modal thêm mới và chỉnh sửa thông tin Địa danh trong trang quản trị
 import React, { useRef, useState, useEffect } from 'react';
 import {
   X,
@@ -14,6 +15,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 
+// Danh sách loại hình du lịch mặc định (dùng dự phòng khi API chưa trả về dữ liệu)
 const ALL_CATEGORY_OPTIONS = [
   { maLoaiHinh: 'LH0001', ten: 'Thiên nhiên' },
   { maLoaiHinh: 'LH0002', ten: 'Văn hóa' },
@@ -28,6 +30,10 @@ const ALL_CATEGORY_OPTIONS = [
   { maLoaiHinh: 'LH0011', ten: 'Sinh thái' },
 ];
 
+/**
+ * Component hộp thoại quản lý Địa danh (thêm mới hoặc cập nhật).
+ * Nhận trạng thái biểu mẫu từ component cha để đồng bộ dữ liệu khi lưu.
+ */
 const DestinationModal = ({
   isOpen,
   onClose,
@@ -38,8 +44,10 @@ const DestinationModal = ({
   availableCategories = ALL_CATEGORY_OPTIONS,
   isSaving = false,
 }) => {
+  // Không hiển thị modal khi trạng thái mở đang tắt
   if (!isOpen) return null;
 
+  // Kiểm tra xem địa danh đang chỉnh sửa có nằm trong nhóm 10 địa danh mẫu tích hợp AI hay không
   const isAiLocation = Boolean(
     editingDestination &&
     (
@@ -50,15 +58,21 @@ const DestinationModal = ({
     )
   );
 
+  // Ưu tiên danh mục loại hình từ API, nếu rỗng thì dùng danh sách mặc định
   const categoriesList = availableCategories.length > 0 ? availableCategories : ALL_CATEGORY_OPTIONS;
 
+  // Tham chiếu tới thẻ input chọn tệp ảnh bị ẩn
   const fileInputRef = useRef(null);
+  // Bật/tắt ô nhập đường dẫn URL ảnh thủ công
   const [showManualUrl, setShowManualUrl] = useState(false);
+  // Lưu thông báo lỗi khi tải tệp ảnh không hợp lệ
   const [imageError, setImageError] = useState(null);
+  // Các trạng thái lỗi kiểm tra dữ liệu đầu vào của biểu mẫu
   const [formError, setFormError] = useState('');
   const [nameError, setNameError] = useState('');
   const [provinceError, setProvinceError] = useState('');
 
+  // Đặt lại toàn bộ thông báo lỗi mỗi khi mở modal hoặc chuyển sang địa danh khác
   useEffect(() => {
     if (isOpen) {
       setFormError('');
@@ -68,6 +82,7 @@ const DestinationModal = ({
     }
   }, [isOpen, editingDestination]);
 
+  // Kiểm tra các trường bắt buộc trước khi gọi hàm lưu từ component cha
   const handleSubmit = (e) => {
     e.preventDefault();
     let hasError = false;
@@ -83,27 +98,32 @@ const DestinationModal = ({
       setFormError('Vui lòng điền đầy đủ Tên địa danh và Tỉnh/Thành phố.');
       return;
     }
+    // Xóa lỗi cũ và tiến hành lưu dữ liệu
     setNameError('');
     setProvinceError('');
     setFormError('');
     onSave(e);
   };
 
+  // Xử lý khi người dùng chọn tệp ảnh đại diện từ máy tính
   const handleImageFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    // Kiểm tra định dạng tệp cho phép
     const validTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
     if (!validTypes.includes(file.type)) {
       setImageError('Định dạng tệp không hợp lệ. Vui lòng chọn ảnh định dạng JPG, PNG hoặc WEBP.');
       return;
     }
 
+    // Kiểm tra dung lượng tối đa 10MB
     if (file.size > 10 * 1024 * 1024) {
       setImageError('Dung lượng tệp vượt quá 10MB. Vui lòng chọn ảnh nhỏ hơn.');
       return;
     }
 
+    // Tạo URL tạm thời để xem trước ảnh ngay trên giao diện
     setImageError(null);
     const previewUrl = URL.createObjectURL(file);
     setDestForm({
@@ -113,6 +133,7 @@ const DestinationModal = ({
     });
   };
 
+  // Hủy tệp ảnh mới chọn và khôi phục lại ảnh đại diện ban đầu
   const handleResetImage = () => {
     setImageError(null);
     if (fileInputRef.current) {
@@ -125,6 +146,7 @@ const DestinationModal = ({
     });
   };
 
+  // Bật/tắt một loại hình du lịch và đồng bộ đồng thời danh sách mã, tên và loại hình chính
   const handleToggleCategory = (cat) => {
     const currentIds = Array.isArray(destForm.maLoaiHinhList) ? [...destForm.maLoaiHinhList] : [];
     const currentNames = Array.isArray(destForm.categories) ? [...destForm.categories] : [];
@@ -133,9 +155,11 @@ const DestinationModal = ({
     const nameIndex = currentNames.indexOf(cat.ten);
 
     if (idIndex > -1) {
+      // Nếu đã chọn thì gỡ khỏi danh sách
       currentIds.splice(idIndex, 1);
       if (nameIndex > -1) currentNames.splice(nameIndex, 1);
     } else {
+      // Nếu chưa chọn thì thêm vào danh sách
       currentIds.push(cat.maLoaiHinh);
       if (nameIndex === -1) currentNames.push(cat.ten);
     }
@@ -151,7 +175,7 @@ const DestinationModal = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
       <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-100 text-slate-800 animate-scaleUp overflow-hidden">
-        {/* Header */}
+        {/* Phần tiêu đề modal và nút đóng */}
         <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/60 shrink-0">
           <h3 className="text-xl font-bold font-heading text-slate-900 flex items-center gap-2">
             <Compass className="text-sky-600" size={22} />
@@ -171,9 +195,9 @@ const DestinationModal = ({
           </button>
         </div>
 
-        {/* Form Body - Scrollable */}
+        {/* Nội dung biểu mẫu có thanh cuộn dọc, tắt validate mặc định của trình duyệt để dùng thông báo tùy chỉnh */}
         <form noValidate onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-          {/* Validation Alert Banner (Tailwind Alert) */}
+          {/* Biểu ngữ hiển thị cảnh báo lỗi khi biểu mẫu thiếu thông tin bắt buộc */}
           {formError && (
             <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-3 text-xs text-rose-800 animate-fadeIn">
               <AlertCircle size={18} className="text-rose-600 shrink-0 mt-0.5" />
@@ -191,7 +215,7 @@ const DestinationModal = ({
             </div>
           )}
 
-          {/* Group 1: Tên & Tỉnh thành */}
+          {/* Nhóm 1: Tên địa danh và Tỉnh/Thành phố trực thuộc */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
@@ -252,7 +276,7 @@ const DestinationModal = ({
             </div>
           </div>
 
-          {/* Group 2: Danh hiệu & Thời điểm lý tưởng */}
+          {/* Nhóm 2: Danh hiệu nổi bật và Thời điểm du lịch lý tưởng */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
@@ -281,7 +305,7 @@ const DestinationModal = ({
             </div>
           </div>
 
-          {/* Group 3: Quy mô & Tọa độ */}
+          {/* Nhóm 3: Quy mô địa danh và tọa độ GPS (Vĩ độ, Kinh độ) */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
@@ -325,7 +349,7 @@ const DestinationModal = ({
             </div>
           </div>
 
-          {/* Group 4: Hình ảnh đại diện (Tải file từ máy tính & Xem trước) */}
+          {/* Nhóm 4: Hình ảnh đại diện (tải tệp từ máy tính, xem trước hoặc nhập URL thủ công) */}
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
@@ -340,7 +364,7 @@ const DestinationModal = ({
               </button>
             </div>
 
-            {/* Hidden file input */}
+            {/* Ô chọn tệp ảnh ẩn, được kích hoạt thông qua nút tải ảnh bên dưới */}
             <input
               ref={fileInputRef}
               type="file"
@@ -349,10 +373,10 @@ const DestinationModal = ({
               onChange={handleImageFileChange}
             />
 
-            {/* Upload & Preview Card */}
+            {/* Khung xem trước ảnh đại diện và các nút thao tác tải tệp */}
             <div className="border border-slate-200/90 rounded-2xl p-4 bg-slate-50/70 hover:bg-slate-50 transition-all">
               <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
-                {/* Preview Box */}
+                {/* Khung hiển thị ảnh xem trước (tự động dùng ảnh dự phòng nếu tải lỗi) */}
                 <div className="relative w-full sm:w-44 h-32 rounded-xl overflow-hidden border border-slate-200 bg-white shrink-0 shadow-sm flex items-center justify-center">
                   <img
                     src={destForm.imagePreview || destForm.image || '/images/vinh_ha_long.jpg'}
@@ -370,7 +394,7 @@ const DestinationModal = ({
                   )}
                 </div>
 
-                {/* Information & Action buttons */}
+                {/* Thông tin tệp ảnh hiện tại và các nút chọn ảnh mới / khôi phục */}
                 <div className="flex-1 min-w-0 space-y-2">
                   <div>
                     {destForm.imageFile ? (
@@ -421,7 +445,7 @@ const DestinationModal = ({
                 </div>
               </div>
 
-              {/* Optional manual URL input if toggled */}
+              {/* Ô nhập URL ảnh thủ công khi người dùng bật tùy chọn */}
               {showManualUrl && (
                 <div className="mt-3 pt-3 border-t border-slate-200/80">
                   <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
@@ -442,7 +466,7 @@ const DestinationModal = ({
             </div>
           </div>
 
-          {/* Group 5: Phân loại Loại hình du lịch (DiaDiem_LoaiHinh) */}
+          {/* Nhóm 5: Phân loại loại hình du lịch gắn với địa danh (DiaDiem_LoaiHinh) */}
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
@@ -476,7 +500,7 @@ const DestinationModal = ({
             </div>
           </div>
 
-          {/* Group 6: Mô tả tổng quan, lịch sử, văn hóa (moTa) */}
+          {/* Nhóm 6: Mô tả tổng quan, lịch sử và văn hóa của địa danh */}
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
               Mô tả tổng quan, lịch sử &amp; văn hóa
@@ -491,7 +515,7 @@ const DestinationModal = ({
           </div>
         </form>
 
-        {/* Footer Actions */}
+        {/* Thanh chân modal chứa nút hủy bỏ và nút lưu thông tin */}
         <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/60 flex items-center justify-end gap-3 shrink-0">
           <button
             type="button"

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Camera, ChevronRight, Clock, Heart, Star, Ticket, Sparkles } from 'lucide-react';
 
+// Khu vực hiển thị danh sách các điểm tham quan và check-in tiêu biểu của một địa danh
 const LocationAttractions = ({
   attractions = [],
   defaultImage = '/images/vinh_ha_long.jpg',
@@ -10,6 +11,7 @@ const LocationAttractions = ({
 }) => {
   return (
     <section>
+      {/* Tiêu đề khu vực và nút mở modal xem toàn bộ danh sách điểm tham quan */}
       <div className="flex justify-between items-end mb-5">
         <div>
           <span className="text-xs font-bold text-sky-700 uppercase tracking-wider flex items-center gap-1.5">
@@ -31,6 +33,7 @@ const LocationAttractions = ({
         )}
       </div>
 
+      {/* Hiển thị thông báo rỗng nếu chưa có dữ liệu, ngược lại hiển thị lưới thẻ điểm tham quan */}
       {attractions.length === 0 ? (
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-8 text-center text-gray-500">
           Chưa có thông tin điểm tham quan nào cho địa danh này.
@@ -43,6 +46,7 @@ const LocationAttractions = ({
               onClick={() => onNavigateSpot(spot.maDiemTQ)}
               className="bg-white rounded-3xl overflow-hidden cursor-pointer group shadow-[0_4px_20px_rgba(0,0,0,0.05)] border border-slate-100 hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col"
             >
+              {/* Ảnh đại diện, nút lưu yêu thích và huy hiệu điểm đánh giá */}
               <div className="relative h-48 overflow-hidden bg-slate-100">
                 <img
                   src={spot.anhDaiDien || defaultImage}
@@ -69,6 +73,7 @@ const LocationAttractions = ({
                   </span>
                 )}
               </div>
+              {/* Nội dung mô tả, trải nghiệm nổi bật và thông tin giờ mở cửa/giá vé */}
               <div className="p-5 flex-1 flex flex-col justify-between">
                 <div>
                   <h3 className="font-bold text-gray-900 text-lg mb-2 leading-snug line-clamp-2 group-hover:text-sky-700 transition-colors">
@@ -105,7 +110,7 @@ const LocationAttractions = ({
                   )}
                 </div>
 
-                {/* Structured Hours & Ticket Info without awkward line wrapping */}
+                {/* Thông tin giờ mở cửa và giá vé được tách dòng rõ ràng tránh vỡ bố cục */}
                 <div className="pt-3 border-t border-slate-100 text-xs space-y-2 mt-auto">
                   <div className="flex items-center justify-between text-slate-600 gap-2">
                     <span className="flex items-center gap-1.5 shrink-0 text-slate-500">

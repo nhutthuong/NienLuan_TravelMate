@@ -1,3 +1,4 @@
+// Thành phần chân trang (Footer) hiển thị thông tin thương hiệu, liên kết điều hướng nhanh và bản quyền
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Zap } from 'lucide-react';
@@ -5,7 +6,9 @@ import { Zap } from 'lucide-react';
 const Footer = () => {
   return (
     <footer className="bg-sky-700 pt-16 border-t border-sky-600 text-sky-50">
+      {/* Bố cục lưới 3 cột trên màn hình vừa/lớn và xếp dọc trên thiết bị di động */}
       <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
+        {/* Cột 1: Logo thương hiệu, mô tả nền tảng và huy hiệu công nghệ nhận diện AI */}
         <div className="lg:col-span-1">
           <div className="mb-4">
             <div className="flex items-center gap-2.5">
@@ -28,6 +31,7 @@ const Footer = () => {
           </div>
         </div>
 
+        {/* Cột 2: Liên kết điều hướng nhanh tới các tính năng khám phá và quét ảnh AI */}
         <div>
           <h4 className="text-lg font-semibold text-white mb-6">Khám phá & Trải nghiệm</h4>
           <ul className="space-y-3">
@@ -38,6 +42,7 @@ const Footer = () => {
           </ul>
         </div>
 
+        {/* Cột 3: Các mục hỗ trợ người dùng, điều khoản và chính sách bảo mật */}
         <div>
           <h4 className="text-lg font-semibold text-white mb-6">Hỗ trợ & Pháp lý</h4>
           <ul className="space-y-3">
@@ -49,6 +54,7 @@ const Footer = () => {
         </div>
       </div>
 
+      {/* Thanh bản quyền ở dưới cùng, tự động cập nhật năm hiện tại */}
       <div className="bg-sky-800 py-6 text-center text-sm text-sky-100/70 border-t border-sky-700">
         <div className="max-w-7xl mx-auto px-6">
           <p>&copy; {new Date().getFullYear()} TravelMate. All rights reserved.</p>
