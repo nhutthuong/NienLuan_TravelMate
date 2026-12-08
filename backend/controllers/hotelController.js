@@ -2,6 +2,7 @@
 const hotelModel = require('../models/hotelModel');
 const attractionModel = require('../models/attractionModel');
 const nearbyService = require('../services/nearbyService');
+const moderationService = require('../services/moderationService');
 
 /**
  * Lấy danh sách khách sạn có hỗ trợ lọc theo địa điểm, loại hình, khoảng giá,
@@ -130,18 +131,29 @@ const addReview = async (req, res) => {
       return res.status(404).json({ message: 'Khong tim thay khach san' });
     }
 
-    // Lưu đánh giá mới vào CSDL (cắt khoảng trắng dư thừa của bình luận nếu có)
+    // Kiểm duyệt bình luận tự động 2 lớp (bộ lọc luật nhanh + Gemini AI) trước khi lưu vào CSDL
+    const cleanComment = binhLuan ? binhLuan.trim() : '';
+    const moderation = await moderationService.moderateComment(cleanComment, {
+      targetType: 'hotel',
+      targetName: hotel.ten || '',
+    });
+
+    // Lưu đánh giá mới vào CSDL cùng trạng thái kiểm duyệt ('Approved' hoặc 'Flagged')
     const review = await hotelModel.addReview(
       currentUserId,
       id,
       ratingVal,
-      binhLuan ? binhLuan.trim() : ''
+      cleanComment,
+      moderation.status
     );
 
-    // Trả về thông báo và dữ liệu đánh giá vừa lưu
+    // Trả về thông báo phù hợp cùng thông tin kiểm duyệt và dữ liệu đánh giá vừa lưu
     return res.status(200).json({
-      message: 'Gui danh gia thanh cong',
+      message: moderation.flagged
+        ? 'Đánh giá của bạn đã được ghi nhận và tạm chuyển sang trạng thái chờ Quản trị viên kiểm duyệt.'
+        : 'Gui danh gia thanh cong',
       data: review,
+      moderation,
     });
   } catch (err) {
     return res.status(500).json({ message: `Loi may chu: ${err.message}` });
@@ -169,13 +181,22 @@ const updateReview = async (req, res) => {
       return res.status(400).json({ message: 'Noi dung binh luan khong duoc de trong' });
     }
 
+    // Kiểm duyệt lại nội dung bình luận mới bằng dịch vụ AI trước khi cập nhật
+    const cleanComment = binhLuan.trim();
+    const hotel = await hotelModel.getById(id);
+    const moderation = await moderationService.moderateComment(cleanComment, {
+      targetType: 'hotel',
+      targetName: hotel?.ten || '',
+    });
+
     // Cập nhật đánh giá trong CSDL (kiểm tra đúng chủ sở hữu là người dùng hiện tại)
     const review = await hotelModel.updateUserReview(
       currentUserId,
       id,
       ratingVal,
-      binhLuan.trim(),
-      reviewId || null
+      cleanComment,
+      reviewId || null,
+      moderation.status
     );
 
     // Trả về 404 nếu không tìm thấy đánh giá hoặc người dùng không có quyền cập nhật
@@ -183,10 +204,13 @@ const updateReview = async (req, res) => {
       return res.status(404).json({ message: 'Khong tim thay danh gia de cap nhat hoac ban khong co quyen' });
     }
 
-    // Trả về dữ liệu đánh giá đã được cập nhật
+    // Trả về dữ liệu đánh giá đã được cập nhật kèm kết quả kiểm duyệt
     return res.status(200).json({
-      message: 'Cap nhat danh gia thanh cong',
+      message: moderation.flagged
+        ? 'Đánh giá sau khi chỉnh sửa có nội dung cần xem xét và đã chuyển sang chờ Quản trị viên kiểm duyệt.'
+        : 'Cap nhat danh gia thanh cong',
       data: review,
+      moderation,
     });
   } catch (err) {
     return res.status(500).json({ message: `Loi may chu: ${err.message}` });

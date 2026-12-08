@@ -23,6 +23,7 @@ const ServiceReviews = ({
   setReviewComment,
   submittingReview,
   reviewSuccessMsg,
+  reviewWarningMsg,
   reviewErrorMsg,
   onReviewSubmit,
   onReviewUpdate,
@@ -113,11 +114,17 @@ const ServiceReviews = ({
         </div>
       </div>
 
-      {/* Thông báo thành công hoặc lỗi chung từ các thao tác đánh giá */}
+      {/* Thông báo thành công, cảnh báo chờ kiểm duyệt hoặc lỗi chung từ các thao tác đánh giá */}
       {reviewSuccessMsg && (
         <div className="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-sm flex items-center gap-2">
           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
           <span>{reviewSuccessMsg}</span>
+        </div>
+      )}
+      {reviewWarningMsg && (
+        <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-sm flex items-start gap-2.5">
+          <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <span>{reviewWarningMsg}</span>
         </div>
       )}
       {reviewErrorMsg && (

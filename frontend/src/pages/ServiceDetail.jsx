@@ -41,6 +41,7 @@ const ServiceDetail = () => {
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewSuccessMsg, setReviewSuccessMsg] = useState('');
+  const [reviewWarningMsg, setReviewWarningMsg] = useState('');
   const [reviewErrorMsg, setReviewErrorMsg] = useState('');
 
   // Trạng thái đóng/mở hộp thoại liên hệ tư vấn
@@ -161,20 +162,30 @@ const ServiceDetail = () => {
       setSubmittingReview(true);
       setReviewErrorMsg('');
       setReviewSuccessMsg('');
+      setReviewWarningMsg('');
 
+      let res = null;
       if (isHotel) {
-        await api.hotels.addReview(data.maKhachSan, {
+        res = await api.hotels.addReview(data.maKhachSan, {
           danhGia: reviewRating,
           binhLuan: reviewComment.trim(),
         });
       } else {
-        await api.attractions.addReview(data.maDiemTQ, {
+        res = await api.attractions.addReview(data.maDiemTQ, {
           danhGia: reviewRating,
           binhLuan: reviewComment.trim(),
         });
       }
 
-      setReviewSuccessMsg('Cảm ơn bạn! Đánh giá đã được gửi thành công.');
+      // Kiểm tra kết quả kiểm duyệt tự động từ backend để hiển thị thông báo phù hợp
+      if (res?.moderation?.flagged) {
+        const reasonSuffix = res.moderation.reason ? ` (${res.moderation.reason})` : '';
+        setReviewWarningMsg(
+          `Đánh giá của bạn đã được ghi nhận nhưng tạm ẩn để chờ Quản trị viên kiểm duyệt${reasonSuffix}.`
+        );
+      } else {
+        setReviewSuccessMsg('Cảm ơn bạn! Đánh giá đã được gửi thành công.');
+      }
       setReviewComment('');
       setReviewRating(5);
 
@@ -203,20 +214,30 @@ const ServiceDetail = () => {
       setSubmittingReview(true);
       setReviewErrorMsg('');
       setReviewSuccessMsg('');
+      setReviewWarningMsg('');
 
+      let res = null;
       if (isHotel) {
-        await api.hotels.updateReview(data.maKhachSan, reviewId, {
+        res = await api.hotels.updateReview(data.maKhachSan, reviewId, {
           danhGia,
           binhLuan: binhLuan.trim(),
         });
       } else {
-        await api.attractions.updateReview(data.maDiemTQ, reviewId, {
+        res = await api.attractions.updateReview(data.maDiemTQ, reviewId, {
           danhGia,
           binhLuan: binhLuan.trim(),
         });
       }
 
-      setReviewSuccessMsg('Cập nhật đánh giá thành công.');
+      // Nếu bình luận sau khi sửa bị hệ thống AI gắn cờ thì hiển thị cảnh báo chờ duyệt
+      if (res?.moderation?.flagged) {
+        const reasonSuffix = res.moderation.reason ? ` (${res.moderation.reason})` : '';
+        setReviewWarningMsg(
+          `Đánh giá sau khi chỉnh sửa đã được tạm ẩn để chờ Quản trị viên kiểm duyệt${reasonSuffix}.`
+        );
+      } else {
+        setReviewSuccessMsg('Cập nhật đánh giá thành công.');
+      }
       await fetchServiceDetail();
       return true;
     } catch (err) {
@@ -425,6 +446,7 @@ const ServiceDetail = () => {
                 setReviewComment={setReviewComment}
                 submittingReview={submittingReview}
                 reviewSuccessMsg={reviewSuccessMsg}
+                reviewWarningMsg={reviewWarningMsg}
                 reviewErrorMsg={reviewErrorMsg}
                 onReviewSubmit={handleReviewSubmit}
                 onReviewUpdate={handleReviewUpdate}

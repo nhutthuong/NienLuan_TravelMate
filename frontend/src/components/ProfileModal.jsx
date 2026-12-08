@@ -161,6 +161,12 @@ const ProfileModal = ({ isOpen, onClose }) => {
     showToast('Đã chọn gỡ ảnh đại diện. Bấm "Lưu thông tin hồ sơ" để hoàn tất.', 'info');
   };
 
+  // Tính chuỗi ngày hôm nay theo múi giờ cục bộ (YYYY-MM-DD) để giới hạn ngày sinh tối đa
+  const nowDate = new Date();
+  const todayStr = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}-${String(
+    nowDate.getDate()
+  ).padStart(2, '0')}`;
+
   // Kiểm tra dữ liệu và gửi yêu cầu cập nhật thông tin hồ sơ cá nhân lên máy chủ
   const handleSaveProfile = async (e) => {
     e.preventDefault();
@@ -171,9 +177,24 @@ const ProfileModal = ({ isOpen, onClose }) => {
       errors.hoTen = 'Vui lòng nhập họ và tên của bạn';
     }
 
+    // Kiểm tra ngày sinh (nếu người dùng có nhập): không nhỏ hơn năm 1900 và không lớn hơn ngày hiện tại
+    if (ngaySinh && ngaySinh.trim()) {
+      const trimmedDob = ngaySinh.trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedDob)) {
+        errors.ngaySinh = 'Định dạng ngày sinh không hợp lệ';
+      } else {
+        const birthYear = parseInt(trimmedDob.slice(0, 4), 10);
+        if (birthYear < 1900) {
+          errors.ngaySinh = 'Năm sinh phải từ năm 1900 trở về sau';
+        } else if (trimmedDob > todayStr) {
+          errors.ngaySinh = 'Ngày sinh không được lớn hơn ngày hiện tại';
+        }
+      }
+    }
+
     if (Object.keys(errors).length > 0) {
       setProfileErrors(errors);
-      showToast('Vui lòng kiểm tra lại thông tin hồ sơ.', 'error');
+      showToast(errors.ngaySinh || 'Vui lòng kiểm tra lại thông tin hồ sơ.', 'error');
       return;
     }
 
@@ -520,14 +541,32 @@ const ProfileModal = ({ isOpen, onClose }) => {
                   <Calendar size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="date"
+                    min="1900-01-01"
+                    max={todayStr}
                     value={ngaySinh}
-                    onChange={(e) => setNgaySinh(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
+                    onChange={(e) => {
+                      setNgaySinh(e.target.value);
+                      if (profileErrors.ngaySinh) {
+                        setProfileErrors((prev) => ({ ...prev, ngaySinh: '' }));
+                      }
+                    }}
+                    className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm text-slate-800 focus:outline-none focus:ring-2 transition-all ${
+                      profileErrors.ngaySinh
+                        ? 'border-rose-400 focus:ring-rose-500/20 focus:border-rose-500'
+                        : 'border-slate-200 focus:ring-sky-500/20 focus:border-sky-500'
+                    }`}
                   />
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Giúp TravelMate gợi ý các hoạt động du lịch phù hợp hơn theo độ tuổi của bạn.
-                </p>
+                {profileErrors.ngaySinh ? (
+                  <p className="text-xs text-rose-600 font-medium mt-1.5 flex items-center gap-1">
+                    <AlertCircle size={13} className="shrink-0" />
+                    <span>{profileErrors.ngaySinh}</span>
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Giúp TravelMate gợi ý các hoạt động du lịch phù hợp hơn theo độ tuổi của bạn.
+                  </p>
+                )}
               </div>
 
               {/* Khối thông tin tóm tắt tài khoản: vai trò và ngày tham gia */}

@@ -279,68 +279,71 @@ const getSuggestedAttractions = async (maDiaDiem, currentUserId = null, limit = 
   return getAllAttractions({ maDiaDiem }, currentUserId).then((list) => list.slice(0, limit));
 };
 
-// Thêm mới một bản ghi đánh giá điểm tham quan với trạng thái duyệt sẵn ('Approved')
-const addReview = async (maNguoiDung, maDiemTQ, danhGia, binhLuan) => {
-  // Tham số: $1 = mã người dùng, $2 = mã điểm tham quan, $3 = số sao đánh giá, $4 = nội dung bình luận
+// Thêm mới một bản ghi đánh giá điểm tham quan với trạng thái kiểm duyệt ('Approved' hoặc 'Flagged')
+const addReview = async (maNguoiDung, maDiemTQ, danhGia, binhLuan, trangThai = 'Approved') => {
+  const safeStatus = ['Approved', 'Flagged'].includes(trangThai) ? trangThai : 'Approved';
+  // Tham số: $1 = mã người dùng, $2 = mã điểm tham quan, $3 = số sao đánh giá, $4 = nội dung bình luận, $5 = trạng thái kiểm duyệt
   const insertSql = `
     INSERT INTO DanhGiaDiemTQ (manguoidung, madiemtq, danhgia, binhluan, trangthai)
-    VALUES ($1, $2, $3, $4, 'Approved')
+    VALUES ($1, $2, $3, $4, $5)
     RETURNING *
   `;
-  const res = await query(insertSql, [maNguoiDung, maDiemTQ, danhGia, binhLuan]);
+  const res = await query(insertSql, [maNguoiDung, maDiemTQ, danhGia, binhLuan, safeStatus]);
   return res.rows[0];
 };
 
 // Thêm mới hoặc cập nhật đánh giá nếu người dùng đã từng đánh giá điểm tham quan này trước đó
-const upsertReview = async (maNguoiDung, maDiemTQ, danhGia, binhLuan) => {
+const upsertReview = async (maNguoiDung, maDiemTQ, danhGia, binhLuan, trangThai = 'Approved') => {
+  const safeStatus = ['Approved', 'Flagged'].includes(trangThai) ? trangThai : 'Approved';
   // Kiểm tra xem đã tồn tại đánh giá của người dùng ($1) cho điểm tham quan ($2) hay chưa
   const checkSql = 'SELECT madanhgiadtq FROM DanhGiaDiemTQ WHERE manguoidung = $1 AND madiemtq = $2';
   const checkRes = await query(checkSql, [maNguoiDung, maDiemTQ]);
 
   if (checkRes.rows.length > 0) {
-    // Nếu đã có đánh giá thì cập nhật số sao ($1), bình luận ($2), trạng thái và thời gian theo ($3, $4)
+    // Nếu đã có đánh giá thì cập nhật số sao ($1), bình luận ($2), trạng thái ($3) và thời gian theo ($4, $5)
     const updateSql = `
       UPDATE DanhGiaDiemTQ
-      SET danhgia = $1, binhluan = $2, trangthai = 'Approved', created_at = CURRENT_TIMESTAMP
-      WHERE manguoidung = $3 AND madiemtq = $4
+      SET danhgia = $1, binhluan = $2, trangthai = $3, created_at = CURRENT_TIMESTAMP
+      WHERE manguoidung = $4 AND madiemtq = $5
       RETURNING *
     `;
-    const res = await query(updateSql, [danhGia, binhLuan, maNguoiDung, maDiemTQ]);
+    const res = await query(updateSql, [danhGia, binhLuan, safeStatus, maNguoiDung, maDiemTQ]);
     return res.rows[0];
   }
 
-  // Nếu chưa có đánh giá thì chèn bản ghi mới ($1 = người dùng, $2 = điểm tham quan, $3 = số sao, $4 = bình luận)
+  // Nếu chưa có đánh giá thì chèn bản ghi mới ($1 = người dùng, $2 = điểm tham quan, $3 = số sao, $4 = bình luận, $5 = trạng thái)
   const insertSql = `
     INSERT INTO DanhGiaDiemTQ (manguoidung, madiemtq, danhgia, binhluan, trangthai)
-    VALUES ($1, $2, $3, $4, 'Approved')
+    VALUES ($1, $2, $3, $4, $5)
     RETURNING *
   `;
-  const res = await query(insertSql, [maNguoiDung, maDiemTQ, danhGia, binhLuan]);
+  const res = await query(insertSql, [maNguoiDung, maDiemTQ, danhGia, binhLuan, safeStatus]);
   return res.rows[0];
 };
 
 // Cập nhật đánh giá của chính người dùng (hỗ trợ xác định theo mã đánh giá cụ thể hoặc theo mã điểm tham quan)
-const updateUserReview = async (maNguoiDung, maDiemTQ, danhGia, binhLuan, maDanhGia = null) => {
+const updateUserReview = async (maNguoiDung, maDiemTQ, danhGia, binhLuan, maDanhGia = null, trangThai = 'Approved') => {
+  const safeStatus = ['Approved', 'Flagged'].includes(trangThai) ? trangThai : 'Approved';
   let updateSql;
   let params;
   if (maDanhGia) {
-    // Cập nhật đúng bản ghi đánh giá theo mã người dùng ($3) và mã đánh giá ($4) để đảm bảo quyền sở hữu
+    // Cập nhật đúng bản ghi đánh giá theo mã người dùng ($4) và mã đánh giá ($5) để đảm bảo quyền sở hữu
     updateSql = `
       UPDATE DanhGiaDiemTQ
-      SET danhgia = $1, binhluan = $2, trangthai = 'Approved', created_at = CURRENT_TIMESTAMP
-      WHERE manguoidung = $3 AND madanhgiadtq = $4
+      SET danhgia = $1, binhluan = $2, trangthai = $3, created_at = CURRENT_TIMESTAMP
+      WHERE manguoidung = $4 AND madanhgiadtq = $5
       RETURNING *
     `;
-    params = [danhGia, binhLuan, maNguoiDung, maDanhGia];
+    params = [danhGia, binhLuan, safeStatus, maNguoiDung, maDanhGia];
   } else {
-    // Trường hợp không truyền mã đánh giá, cập nhật theo cặp mã người dùng ($3) và mã điểm tham quan ($4)
+    // Trường hợp không truyền mã đánh giá, cập nhật theo cặp mã người dùng ($4) và mã điểm tham quan ($5)
     updateSql = `
       UPDATE DanhGiaDiemTQ
-      SET danhgia = $1, binhluan = $2, trangthai = 'Approved', created_at = CURRENT_TIMESTAMP
-      WHERE manguoidung = $3 AND madiemtq = $4
+      SET danhgia = $1, binhluan = $2, trangthai = $3, created_at = CURRENT_TIMESTAMP
+      WHERE manguoidung = $4 AND madiemtq = $5
       RETURNING *
     `;
-    params = [danhGia, binhLuan, maNguoiDung, maDiemTQ];
+    params = [danhGia, binhLuan, safeStatus, maNguoiDung, maDiemTQ];
   }
   const res = await query(updateSql, params);
   // Trả về bản ghi sau cập nhật, hoặc null nếu không tìm thấy bản ghi phù hợp

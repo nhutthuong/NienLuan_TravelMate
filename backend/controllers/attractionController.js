@@ -2,6 +2,7 @@
 const attractionModel = require('../models/attractionModel');
 const hotelModel = require('../models/hotelModel');
 const nearbyService = require('../services/nearbyService');
+const moderationService = require('../services/moderationService');
 
 /**
  * Lấy danh sách điểm tham quan có hỗ trợ lọc theo địa điểm, loại hình và từ khóa tìm kiếm.
@@ -125,18 +126,29 @@ const addReview = async (req, res) => {
       return res.status(404).json({ message: 'Khong tim thay diem tham quan' });
     }
 
-    // Lưu đánh giá vào CSDL (cắt khoảng trắng thừa ở bình luận nếu có)
+    // Kiểm duyệt bình luận tự động 2 lớp (bộ lọc luật nhanh + Gemini AI) trước khi lưu vào CSDL
+    const cleanComment = binhLuan ? binhLuan.trim() : '';
+    const moderation = await moderationService.moderateComment(cleanComment, {
+      targetType: 'attraction',
+      targetName: attraction.ten || '',
+    });
+
+    // Lưu đánh giá vào CSDL cùng trạng thái kiểm duyệt ('Approved' hoặc 'Flagged')
     const review = await attractionModel.addReview(
       currentUserId,
       id,
       ratingVal,
-      binhLuan ? binhLuan.trim() : ''
+      cleanComment,
+      moderation.status
     );
 
-    // Trả về thông báo thành công cùng bản ghi đánh giá vừa tạo
+    // Trả về thông báo phù hợp cùng thông tin kiểm duyệt và bản ghi đánh giá vừa tạo
     return res.status(200).json({
-      message: 'Gui danh gia thanh cong',
+      message: moderation.flagged
+        ? 'Đánh giá của bạn đã được ghi nhận và tạm chuyển sang trạng thái chờ Quản trị viên kiểm duyệt.'
+        : 'Gui danh gia thanh cong',
       data: review,
+      moderation,
     });
   } catch (err) {
     return res.status(500).json({ message: `Loi may chu: ${err.message}` });
@@ -164,13 +176,22 @@ const updateReview = async (req, res) => {
       return res.status(400).json({ message: 'Noi dung binh luan khong duoc de trong' });
     }
 
+    // Kiểm duyệt lại nội dung bình luận sau khi chỉnh sửa bằng dịch vụ AI
+    const cleanComment = binhLuan.trim();
+    const attraction = await attractionModel.getById(id);
+    const moderation = await moderationService.moderateComment(cleanComment, {
+      targetType: 'attraction',
+      targetName: attraction?.ten || '',
+    });
+
     // Cập nhật bản ghi đánh giá trong CSDL (chỉ áp dụng với đánh giá thuộc sở hữu người dùng)
     const review = await attractionModel.updateUserReview(
       currentUserId,
       id,
       ratingVal,
-      binhLuan.trim(),
-      reviewId || null
+      cleanComment,
+      reviewId || null,
+      moderation.status
     );
 
     // Trả về 404 nếu không tìm thấy đánh giá phù hợp hoặc người dùng không có quyền sửa
@@ -178,10 +199,13 @@ const updateReview = async (req, res) => {
       return res.status(404).json({ message: 'Khong tim thay danh gia de cap nhat hoac ban khong co quyen' });
     }
 
-    // Trả về kết quả đánh giá sau khi cập nhật
+    // Trả về kết quả đánh giá sau khi cập nhật kèm trạng thái kiểm duyệt
     return res.status(200).json({
-      message: 'Cap nhat danh gia thanh cong',
+      message: moderation.flagged
+        ? 'Đánh giá sau khi chỉnh sửa có nội dung cần xem xét và đã chuyển sang chờ Quản trị viên kiểm duyệt.'
+        : 'Cap nhat danh gia thanh cong',
       data: review,
+      moderation,
     });
   } catch (err) {
     return res.status(500).json({ message: `Loi may chu: ${err.message}` });

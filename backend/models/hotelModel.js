@@ -307,68 +307,71 @@ const getSuggestedHotels = async (maDiaDiem, currentUserId = null, limit = 6) =>
   return getAllHotels({ maDiaDiem }, currentUserId).then((list) => list.slice(0, limit));
 };
 
-// Thêm mới một đánh giá khách sạn với trạng thái duyệt sẵn ('Approved')
-const addReview = async (maNguoiDung, maKhachSan, danhGia, binhLuan) => {
-  // Tham số: $1 = mã người dùng, $2 = mã khách sạn, $3 = số sao đánh giá, $4 = nội dung bình luận
+// Thêm mới một đánh giá khách sạn với trạng thái kiểm duyệt ('Approved' hoặc 'Flagged')
+const addReview = async (maNguoiDung, maKhachSan, danhGia, binhLuan, trangThai = 'Approved') => {
+  const safeStatus = ['Approved', 'Flagged'].includes(trangThai) ? trangThai : 'Approved';
+  // Tham số: $1 = mã người dùng, $2 = mã khách sạn, $3 = số sao đánh giá, $4 = nội dung bình luận, $5 = trạng thái kiểm duyệt
   const insertSql = `
     INSERT INTO DanhGiaKhachSan (manguoidung, makhachsan, danhgia, binhluan, trangthai)
-    VALUES ($1, $2, $3, $4, 'Approved')
+    VALUES ($1, $2, $3, $4, $5)
     RETURNING *
   `;
-  const res = await query(insertSql, [maNguoiDung, maKhachSan, danhGia, binhLuan]);
+  const res = await query(insertSql, [maNguoiDung, maKhachSan, danhGia, binhLuan, safeStatus]);
   return res.rows[0];
 };
 
 // Thêm mới hoặc cập nhật đánh giá nếu người dùng đã từng đánh giá khách sạn này trước đó
-const upsertReview = async (maNguoiDung, maKhachSan, danhGia, binhLuan) => {
+const upsertReview = async (maNguoiDung, maKhachSan, danhGia, binhLuan, trangThai = 'Approved') => {
+  const safeStatus = ['Approved', 'Flagged'].includes(trangThai) ? trangThai : 'Approved';
   // Kiểm tra xem đã tồn tại đánh giá của người dùng ($1) cho khách sạn ($2) hay chưa
   const checkSql = 'SELECT madanhgiaks FROM DanhGiaKhachSan WHERE manguoidung = $1 AND makhachsan = $2';
   const checkRes = await query(checkSql, [maNguoiDung, maKhachSan]);
 
   if (checkRes.rows.length > 0) {
-    // Nếu đã tồn tại thì cập nhật số sao ($1), bình luận ($2), trạng thái duyệt và thời gian theo ($3, $4)
+    // Nếu đã tồn tại thì cập nhật số sao ($1), bình luận ($2), trạng thái duyệt ($3) và thời gian theo ($4, $5)
     const updateSql = `
       UPDATE DanhGiaKhachSan
-      SET danhgia = $1, binhluan = $2, trangthai = 'Approved', created_at = CURRENT_TIMESTAMP
-      WHERE manguoidung = $3 AND makhachsan = $4
+      SET danhgia = $1, binhluan = $2, trangthai = $3, created_at = CURRENT_TIMESTAMP
+      WHERE manguoidung = $4 AND makhachsan = $5
       RETURNING *
     `;
-    const res = await query(updateSql, [danhGia, binhLuan, maNguoiDung, maKhachSan]);
+    const res = await query(updateSql, [danhGia, binhLuan, safeStatus, maNguoiDung, maKhachSan]);
     return res.rows[0];
   }
 
-  // Nếu chưa tồn tại thì thêm mới đánh giá ($1 = người dùng, $2 = khách sạn, $3 = số sao, $4 = bình luận)
+  // Nếu chưa tồn tại thì thêm mới đánh giá ($1 = người dùng, $2 = khách sạn, $3 = số sao, $4 = bình luận, $5 = trạng thái)
   const insertSql = `
     INSERT INTO DanhGiaKhachSan (manguoidung, makhachsan, danhgia, binhluan, trangthai)
-    VALUES ($1, $2, $3, $4, 'Approved')
+    VALUES ($1, $2, $3, $4, $5)
     RETURNING *
   `;
-  const res = await query(insertSql, [maNguoiDung, maKhachSan, danhGia, binhLuan]);
+  const res = await query(insertSql, [maNguoiDung, maKhachSan, danhGia, binhLuan, safeStatus]);
   return res.rows[0];
 };
 
 // Cập nhật đánh giá khách sạn của chính người dùng theo mã đánh giá (nếu có) hoặc theo mã khách sạn
-const updateUserReview = async (maNguoiDung, maKhachSan, danhGia, binhLuan, maDanhGia = null) => {
+const updateUserReview = async (maNguoiDung, maKhachSan, danhGia, binhLuan, maDanhGia = null, trangThai = 'Approved') => {
+  const safeStatus = ['Approved', 'Flagged'].includes(trangThai) ? trangThai : 'Approved';
   let updateSql;
   let params;
   if (maDanhGia) {
-    // Cập nhật đúng bản ghi đánh giá theo mã người dùng ($3) và mã đánh giá ($4) để kiểm soát quyền sở hữu
+    // Cập nhật đúng bản ghi đánh giá theo mã người dùng ($4) và mã đánh giá ($5) để kiểm soát quyền sở hữu
     updateSql = `
       UPDATE DanhGiaKhachSan
-      SET danhgia = $1, binhluan = $2, trangthai = 'Approved', created_at = CURRENT_TIMESTAMP
-      WHERE manguoidung = $3 AND madanhgiaks = $4
+      SET danhgia = $1, binhluan = $2, trangthai = $3, created_at = CURRENT_TIMESTAMP
+      WHERE manguoidung = $4 AND madanhgiaks = $5
       RETURNING *
     `;
-    params = [danhGia, binhLuan, maNguoiDung, maDanhGia];
+    params = [danhGia, binhLuan, safeStatus, maNguoiDung, maDanhGia];
   } else {
-    // Nếu không truyền mã đánh giá thì cập nhật theo mã người dùng ($3) và mã khách sạn ($4)
+    // Nếu không truyền mã đánh giá thì cập nhật theo mã người dùng ($4) và mã khách sạn ($5)
     updateSql = `
       UPDATE DanhGiaKhachSan
-      SET danhgia = $1, binhluan = $2, trangthai = 'Approved', created_at = CURRENT_TIMESTAMP
-      WHERE manguoidung = $3 AND makhachsan = $4
+      SET danhgia = $1, binhluan = $2, trangthai = $3, created_at = CURRENT_TIMESTAMP
+      WHERE manguoidung = $4 AND makhachsan = $5
       RETURNING *
     `;
-    params = [danhGia, binhLuan, maNguoiDung, maKhachSan];
+    params = [danhGia, binhLuan, safeStatus, maNguoiDung, maKhachSan];
   }
   const res = await query(updateSql, params);
   // Trả về bản ghi đã cập nhật hoặc null nếu không khớp bản ghi nào

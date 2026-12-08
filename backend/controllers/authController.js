@@ -288,6 +288,37 @@ const updateProfile = async (req, res) => {
       return res.status(400).json({ message: 'Họ tên không được để trống' });
     }
 
+    // Kiểm tra ngày sinh (nếu có truyền giá trị khác rỗng): đúng định dạng YYYY-MM-DD, năm >= 1900 và không lớn hơn ngày hiện tại
+    let normalizedNgaySinh = ngaySinh;
+    if (ngaySinh !== undefined && ngaySinh !== null && String(ngaySinh).trim() !== '') {
+      const dobStr = String(ngaySinh).trim().substring(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dobStr)) {
+        return res.status(400).json({ message: 'Định dạng ngày sinh không hợp lệ (YYYY-MM-DD)' });
+      }
+      const [year, month, day] = dobStr.split('-').map(Number);
+      const parsedDate = new Date(year, month - 1, day);
+      const isValidCalendarDate =
+        parsedDate.getFullYear() === year &&
+        parsedDate.getMonth() === month - 1 &&
+        parsedDate.getDate() === day;
+      if (!isValidCalendarDate) {
+        return res.status(400).json({ message: 'Ngày sinh không tồn tại trên lịch' });
+      }
+      if (year < 1900) {
+        return res.status(400).json({ message: 'Năm sinh phải từ năm 1900 trở về sau' });
+      }
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+        now.getDate()
+      ).padStart(2, '0')}`;
+      if (dobStr > todayStr) {
+        return res.status(400).json({ message: 'Ngày sinh không được lớn hơn ngày hiện tại' });
+      }
+      normalizedNgaySinh = dobStr;
+    } else if (ngaySinh === '') {
+      normalizedNgaySinh = null;
+    }
+
     // Lấy thông tin người dùng hiện tại trước khi cập nhật để đối chiếu ảnh đại diện cũ
     const currentUser = await userModel.findById(maNguoiDung);
     if (!currentUser) {
@@ -307,7 +338,7 @@ const updateProfile = async (req, res) => {
     const updatedUser = await userModel.updateProfile(maNguoiDung, {
       hoTen,
       avatarUrl: normalizedAvatarUrl,
-      ngaySinh,
+      ngaySinh: normalizedNgaySinh,
     });
 
     if (!updatedUser) {
