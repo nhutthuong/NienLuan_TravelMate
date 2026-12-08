@@ -645,10 +645,30 @@ const deleteAttraction = async (maDiemTQ) => {
   return result.rows.length > 0;
 };
 
+// Kiểm tra trùng tên điểm tham quan trong cùng một địa danh (không phân biệt hoa thường và bỏ khoảng trắng thừa)
+const findByDuplicateNameInLocation = async (ten, maDiaDiem, excludeId = null) => {
+  if (!ten || !String(ten).trim() || !maDiaDiem) return null;
+  const params = [String(ten).trim(), maDiaDiem];
+  let sql = `
+    SELECT madiemtq, ten, madiadiem
+    FROM DiemThamQuan
+    WHERE LOWER(REGEXP_REPLACE(TRIM(ten), '\\s+', ' ', 'g')) = LOWER(REGEXP_REPLACE(TRIM($1), '\\s+', ' ', 'g'))
+      AND madiadiem = $2
+  `;
+  if (excludeId) {
+    params.push(excludeId);
+    sql += ' AND madiemtq <> $3';
+  }
+  sql += ' LIMIT 1';
+  const result = await query(sql, params);
+  return result.rows[0] || null;
+};
+
 // Xuất các hàm thao tác dữ liệu điểm tham quan để controller sử dụng
 module.exports = {
   getAllAttractions,
   getById,
+  findByDuplicateNameInLocation,
   getSuggestedAttractions,
   addReview,
   upsertReview,

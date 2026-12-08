@@ -88,9 +88,19 @@ const createLocation = async (req, res) => {
     // Tách riêng mảng mã loại hình và phần dữ liệu chính của địa điểm
     const { maLoaiHinhList, ...data } = req.body;
     // Kiểm tra các trường bắt buộc trước khi lưu vào cơ sở dữ liệu
-    if (!data.ten || !data.tinhThanh || !data.anhUrl) {
+    if (!data.ten || !data.ten.trim() || !data.tinhThanh || !data.anhUrl) {
       return res.status(400).json({ message: 'Ten, tinh thanh va anhUrl la bat buoc' });
     }
+    data.ten = data.ten.trim();
+
+    // Chặn thêm địa danh bị trùng tên đã có trong CSDL
+    const duplicateLoc = await locationModel.findByDuplicateName(data.ten);
+    if (duplicateLoc) {
+      return res.status(409).json({
+        message: `Địa danh "${duplicateLoc.ten}" đã tồn tại trong cơ sở dữ liệu.`,
+      });
+    }
+
     // Gọi model tạo địa điểm mới (nếu không truyền maLoaiHinhList thì dùng mảng rỗng)
     const newLoc = await locationModel.createLocation(data, maLoaiHinhList || []);
     return res.status(201).json({ message: 'Tao dia diem thanh cong', data: newLoc });
@@ -105,9 +115,26 @@ const updateLocation = async (req, res) => {
     const { id } = req.params;
     const { maLoaiHinhList, ...data } = req.body;
 
-    // Lấy thông tin địa danh cũ trước khi cập nhật để lưu lại đường dẫn ảnh cũ
+    // Lấy thông tin địa danh cũ trước khi cập nhật để kiểm tra tồn tại và lưu lại đường dẫn ảnh cũ
     const oldLoc = await locationModel.getById(id);
-    const oldImageUrl = oldLoc?.anhUrl;
+    if (!oldLoc) {
+      return res.status(404).json({ message: 'Khong tim thay dia diem can cap nhat' });
+    }
+    const oldImageUrl = oldLoc.anhUrl;
+
+    // Kiểm tra trùng tên địa danh với các bản ghi khác khi người dùng đổi tên
+    if (data.ten !== undefined) {
+      data.ten = String(data.ten).trim();
+      if (!data.ten) {
+        return res.status(400).json({ message: 'Tên địa danh không được để trống.' });
+      }
+      const duplicateLoc = await locationModel.findByDuplicateName(data.ten, id);
+      if (duplicateLoc) {
+        return res.status(409).json({
+          message: `Tên địa danh "${duplicateLoc.ten}" đã tồn tại trong cơ sở dữ liệu.`,
+        });
+      }
+    }
 
     // Cập nhật thông tin địa điểm và liên kết loại hình trong cơ sở dữ liệu
     const updated = await locationModel.updateLocation(id, data, maLoaiHinhList);
@@ -167,9 +194,19 @@ const createAttraction = async (req, res) => {
     // Tách các danh sách quan hệ ra khỏi thông tin cơ bản của điểm tham quan
     const { maLoaiHinhList, hoatDongList, mediaList, ...data } = req.body;
     // Bắt buộc phải có mã địa điểm cha và tên điểm tham quan
-    if (!data.maDiaDiem || !data.ten) {
+    if (!data.maDiaDiem || !data.ten || !data.ten.trim()) {
       return res.status(400).json({ message: 'Ma dia diem va ten diem tham quan la bat buoc' });
     }
+    data.ten = data.ten.trim();
+
+    // Chặn thêm điểm check-in bị trùng tên trong cùng một địa danh
+    const duplicateAtt = await attractionModel.findByDuplicateNameInLocation(data.ten, data.maDiaDiem);
+    if (duplicateAtt) {
+      return res.status(409).json({
+        message: `Điểm check-in "${duplicateAtt.ten}" đã tồn tại tại địa danh này.`,
+      });
+    }
+
     // Gọi model lưu điểm tham quan và các bảng liên kết liên quan
     const newAtt = await attractionModel.createAttraction(data, maLoaiHinhList || [], hoatDongList || [], mediaList || []);
     return res.status(201).json({ message: 'Tao diem tham quan thanh cong', data: newAtt });
@@ -184,9 +221,32 @@ const updateAttraction = async (req, res) => {
     const { id } = req.params;
     const { maLoaiHinhList, hoatDongList, mediaList, ...data } = req.body;
 
-    // Lấy danh sách URL media cũ trước khi cập nhật để đối chiếu sau đó
+    // Lấy danh sách URL media cũ trước khi cập nhật để kiểm tra tồn tại và đối chiếu sau đó
     const oldAtt = await attractionModel.getById(id);
-    const oldMediaUrls = (oldAtt?.media || []).map((m) => m.url).filter(Boolean);
+    if (!oldAtt) {
+      return res.status(404).json({ message: 'Khong tim thay diem tham quan can cap nhat' });
+    }
+    const oldMediaUrls = (oldAtt.media || []).map((m) => m.url).filter(Boolean);
+
+    // Kiểm tra trùng tên điểm check-in trong cùng địa danh đích (trừ chính bản ghi đang sửa)
+    if (data.ten !== undefined) {
+      data.ten = String(data.ten).trim();
+      if (!data.ten) {
+        return res.status(400).json({ message: 'Tên điểm check-in không được để trống.' });
+      }
+    }
+    const targetAttName = data.ten !== undefined ? data.ten : oldAtt.ten;
+    const targetAttLocationId = data.maDiaDiem !== undefined ? data.maDiaDiem : oldAtt.maDiaDiem;
+    const duplicateAtt = await attractionModel.findByDuplicateNameInLocation(
+      targetAttName,
+      targetAttLocationId,
+      id
+    );
+    if (duplicateAtt) {
+      return res.status(409).json({
+        message: `Điểm check-in "${duplicateAtt.ten}" đã tồn tại tại địa danh này.`,
+      });
+    }
 
     // Thực hiện cập nhật dữ liệu điểm tham quan
     const updated = await attractionModel.updateAttraction(id, data, maLoaiHinhList, hoatDongList, mediaList);
@@ -244,9 +304,19 @@ const createHotel = async (req, res) => {
     // Tách các mảng liên kết và thông tin chính của khách sạn
     const { maLoaiHinhList, tienNghiList, mediaList, ...data } = req.body;
     // Kiểm tra mã địa điểm và tên khách sạn là hai trường bắt buộc
-    if (!data.maDiaDiem || !data.ten) {
+    if (!data.maDiaDiem || !data.ten || !data.ten.trim()) {
       return res.status(400).json({ message: 'Ma dia diem va ten khach san la bat buoc' });
     }
+    data.ten = data.ten.trim();
+
+    // Chặn thêm khách sạn bị trùng tên trong cùng một địa danh
+    const duplicateHotel = await hotelModel.findByDuplicateNameInLocation(data.ten, data.maDiaDiem);
+    if (duplicateHotel) {
+      return res.status(409).json({
+        message: `Khách sạn "${duplicateHotel.ten}" đã tồn tại tại địa danh này.`,
+      });
+    }
+
     // Gọi model tạo bản ghi khách sạn và các liên kết đi kèm
     const newHot = await hotelModel.createHotel(data, maLoaiHinhList || [], tienNghiList || [], mediaList || []);
     return res.status(201).json({ message: 'Tao khach san thanh cong', data: newHot });
@@ -260,6 +330,31 @@ const updateHotel = async (req, res) => {
   try {
     const { id } = req.params;
     const { maLoaiHinhList, tienNghiList, mediaList, ...data } = req.body;
+
+    // Kiểm tra khách sạn cần sửa có tồn tại không và chặn trùng tên trong cùng địa danh đích
+    const oldHot = await hotelModel.getById(id);
+    if (!oldHot) {
+      return res.status(404).json({ message: 'Khong tim thay khach san can cap nhat' });
+    }
+    if (data.ten !== undefined) {
+      data.ten = String(data.ten).trim();
+      if (!data.ten) {
+        return res.status(400).json({ message: 'Tên khách sạn không được để trống.' });
+      }
+    }
+    const targetHotelName = data.ten !== undefined ? data.ten : oldHot.ten;
+    const targetHotelLocationId = data.maDiaDiem !== undefined ? data.maDiaDiem : oldHot.maDiaDiem;
+    const duplicateHotel = await hotelModel.findByDuplicateNameInLocation(
+      targetHotelName,
+      targetHotelLocationId,
+      id
+    );
+    if (duplicateHotel) {
+      return res.status(409).json({
+        message: `Khách sạn "${duplicateHotel.ten}" đã tồn tại tại địa danh này.`,
+      });
+    }
+
     // Cập nhật thông tin khách sạn theo mã id
     const updated = await hotelModel.updateHotel(id, data, maLoaiHinhList, tienNghiList, mediaList);
     if (!updated) {

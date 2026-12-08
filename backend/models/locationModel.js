@@ -466,10 +466,29 @@ const deleteActivity = async (maHoatDong) => {
   return result.rows.length > 0;
 };
 
+// Kiểm tra trùng tên địa điểm (không phân biệt hoa thường và bỏ khoảng trắng thừa), có thể loại trừ một mã khi cập nhật
+const findByDuplicateName = async (ten, excludeId = null) => {
+  if (!ten || !String(ten).trim()) return null;
+  const params = [String(ten).trim()];
+  let sql = `
+    SELECT madiadiem, ten
+    FROM DiaDiem
+    WHERE LOWER(REGEXP_REPLACE(TRIM(ten), '\\s+', ' ', 'g')) = LOWER(REGEXP_REPLACE(TRIM($1), '\\s+', ' ', 'g'))
+  `;
+  if (excludeId) {
+    params.push(excludeId);
+    sql += ' AND madiadiem <> $2';
+  }
+  sql += ' LIMIT 1';
+  const result = await query(sql, params);
+  return result.rows[0] || null;
+};
+
 // Xuất toàn bộ các hàm model quản lý địa điểm, loại hình, tiện nghi và hoạt động
 module.exports = {
   getAllLocations,
   getById,
+  findByDuplicateName,
   getMultipleByIds,
   getRelatedLocations,
   getAllCategories,

@@ -686,10 +686,30 @@ const deleteHotel = async (maKhachSan) => {
   return result.rows.length > 0;
 };
 
+// Kiểm tra trùng tên khách sạn trong cùng một địa danh (không phân biệt hoa thường và bỏ khoảng trắng thừa)
+const findByDuplicateNameInLocation = async (ten, maDiaDiem, excludeId = null) => {
+  if (!ten || !String(ten).trim() || !maDiaDiem) return null;
+  const params = [String(ten).trim(), maDiaDiem];
+  let sql = `
+    SELECT makhachsan, ten, madiadiem
+    FROM KhachSan
+    WHERE LOWER(REGEXP_REPLACE(TRIM(ten), '\\s+', ' ', 'g')) = LOWER(REGEXP_REPLACE(TRIM($1), '\\s+', ' ', 'g'))
+      AND madiadiem = $2
+  `;
+  if (excludeId) {
+    params.push(excludeId);
+    sql += ' AND makhachsan <> $3';
+  }
+  sql += ' LIMIT 1';
+  const result = await query(sql, params);
+  return result.rows[0] || null;
+};
+
 // Xuất các hàm thao tác dữ liệu khách sạn để controller sử dụng
 module.exports = {
   getAllHotels,
   getById,
+  findByDuplicateNameInLocation,
   getSuggestedHotels,
   addReview,
   upsertReview,
